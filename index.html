@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hurdle Cats — 3D Hurdles Running</title>
+  <link rel="stylesheet" href="./src/ui/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Loading screen -->
+    <div id="loading" class="screen visible">
+      <h1 class="title">HURDLE CATS</h1>
+      <div class="loading-bar"><div id="loading-fill"></div></div>
+      <p id="loading-text">Loading…</p>
+    </div>
+
+    <!-- Main menu (pre-race setup). The live 3D scene orbits behind it. -->
+    <div id="menu" class="screen">
+      <h1 class="title small">HURDLE CATS</h1>
+
+      <div class="menu-panel">
+        <section class="menu-section">
+          <h2>Breed</h2>
+          <div class="breed-row">
+            <button id="breed-prev" class="arrow-btn" aria-label="Previous breed">&#9664;</button>
+            <div class="breed-info">
+              <div id="breed-name">Maine Coon</div>
+              <div id="breed-desc" class="breed-desc"></div>
+              <div class="stat-bars">
+                <div class="stat"><span>Speed</span><div class="bar"><div id="stat-speed"></div></div></div>
+                <div class="stat"><span>Jump</span><div class="bar"><div id="stat-jump"></div></div></div>
+                <div class="stat"><span>Agility</span><div class="bar"><div id="stat-agility"></div></div></div>
+                <div class="stat"><span>Weight</span><div class="bar"><div id="stat-weight"></div></div></div>
+              </div>
+            </div>
+            <button id="breed-next" class="arrow-btn" aria-label="Next breed">&#9654;</button>
+          </div>
+        </section>
+
+        <section class="menu-section">
+          <h2>Time of Day</h2>
+          <div class="pill-row" id="tod-row">
+            <button class="pill selected" data-tod="day">Bright Day</button>
+            <button class="pill" data-tod="sunset">Golden Hour</button>
+            <button class="pill" data-tod="night">Night</button>
+          </div>
+        </section>
+
+        <section class="menu-section">
+          <h2>Difficulty</h2>
+          <div class="pill-row" id="diff-row">
+            <button class="pill" data-diff="easy">Easy</button>
+            <button class="pill selected" data-diff="medium">Medium</button>
+            <button class="pill" data-diff="hard">Hard</button>
+          </div>
+        </section>
+
+        <section class="menu-section">
+          <h2>Game Mode</h2>
+          <div class="pill-row" id="mode-row">
+            <button class="pill selected" data-mode="endless">Endless Sprint</button>
+            <button class="pill" data-mode="race">400m Race</button>
+            <button class="pill" data-mode="trick">Perfect Jump</button>
+          </div>
+          <p id="mode-desc" class="mode-desc"></p>
+        </section>
+
+        <button id="start-btn" class="big-btn">START RACE</button>
+        <p class="highscore" id="menu-highscore"></p>
+      </div>
+    </div>
+
+    <!-- Countdown overlay -->
+    <div id="countdown" class="screen transparent">
+      <div id="countdown-num"></div>
+    </div>
+
+    <!-- In-race HUD -->
+    <div id="hud" class="screen transparent">
+      <div class="hud-top-left">
+        <div class="hud-stat"><span class="hud-label">DIST</span><span id="hud-distance">0 m</span></div>
+        <div class="hud-stat"><span class="hud-label">SPEED</span><span id="hud-speed">0.0 m/s</span></div>
+      </div>
+      <div class="hud-top-right">
+        <div class="hud-stat"><span class="hud-label" id="hud-tier-label">TIER</span><span id="hud-tier">1</span></div>
+        <div class="hud-stat"><span class="hud-label">TIME</span><span id="hud-time">0.00</span></div>
+      </div>
+      <div class="hud-center">
+        <div id="hud-combo"></div>
+        <div id="hud-toast"></div>
+      </div>
+      <div class="hud-bottom-left">
+        <div id="hud-lives"></div>
+        <div class="hud-stat small"><span class="hud-label">HIT</span><span id="hud-knocked">0</span></div>
+      </div>
+      <div id="key-hints">
+        <span><b>Space / W / &uarr;</b> Jump</span>
+        <span><b>A D / &larr; &rarr;</b> Switch lane</span>
+        <span><b>Esc</b> Pause</span>
+      </div>
+    </div>
+
+    <!-- Pause menu -->
+    <div id="pause" class="screen">
+      <div class="menu-panel narrow">
+        <h2 class="panel-title">PAUSED</h2>
+        <button id="pause-continue" class="big-btn">Continue</button>
+        <button id="pause-restart" class="big-btn secondary">Restart Race</button>
+        <button id="pause-settings" class="big-btn secondary">Settings</button>
+        <button id="pause-quit" class="big-btn secondary">Quit to Menu</button>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="settings" class="screen">
+      <div class="menu-panel narrow">
+        <h2 class="panel-title">SETTINGS</h2>
+        <label class="setting-row">
+          <span>Volume</span>
+          <input type="range" id="set-volume" min="0" max="100" value="70" />
+        </label>
+        <label class="setting-row">
+          <span>Shadows</span>
+          <select id="set-shadows">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span>Camera zoom</span>
+          <select id="set-zoom">
+            <option value="near">Near</option>
+            <option value="default" selected>Default</option>
+            <option value="far">Far</option>
+          </select>
+        </label>
+        <button id="set-reset-scores" class="big-btn secondary">Reset High Scores</button>
+        <button id="settings-back" class="big-btn">Back</button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="results" class="screen">
+      <div class="menu-panel narrow">
+        <h2 class="panel-title" id="results-title">RACE OVER</h2>
+        <div id="results-stats" class="results-stats"></div>
+        <button id="results-again" class="big-btn">Race Again</button>
+        <button id="results-menu" class="big-btn secondary">Back to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
