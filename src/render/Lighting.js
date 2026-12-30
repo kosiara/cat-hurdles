@@ -1,19 +1,54 @@
 import * as THREE from 'three';
-import { Sky } from 'three/addons/objects/Sky.js';
 
 // Time-of-day lighting: sun/moon directional light with a cat-following
-// shadow frustum, hemisphere fill, procedural sky rendered into a PMREM
+// shadow frustum, hemisphere fill, a gradient sky baked into a PMREM
 // environment map, fog, and (at night) floodlight spotlights that track the
 // cat as if cast by the nearest light towers.
+//
+// The sky is a hand-painted equirect gradient rather than the analytic Sky
+// shader: the Sky addon's sun disk has radiance in the thousands, which
+// poisons the PMREM env map and makes every surface bloom white.
+
+function makeSkyTexture({ zenith, horizon, ground, glow, glowPos }) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, zenith);
+  grad.addColorStop(1, horizon);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 512, 128);
+  const gradDown = g.createLinearGradient(0, 128, 0, 256);
+  gradDown.addColorStop(0, horizon);
+  gradDown.addColorStop(0.25, ground);
+  gradDown.addColorStop(1, ground);
+  g.fillStyle = gradDown;
+  g.fillRect(0, 128, 512, 128);
+  if (glow) {
+    // Soft sun/moon glow near the horizon.
+    const r = g.createRadialGradient(glowPos * 512, 120, 4, glowPos * 512, 120, 110);
+    r.addColorStop(0, glow);
+    r.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = r;
+    g.fillRect(0, 0, 512, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 const PRESETS = {
   day: {
     sunDir: new THREE.Vector3(0.45, 0.9, 0.3),
     sunColor: 0xfff3e0, sunIntensity: 3.2,
     hemiSky: 0xbfd9ff, hemiGround: 0x8a6f55, hemiIntensity: 0.9,
-    fogColor: 0xcfe0f0, fogDensity: 0.0025,
-    exposure: 1.0, bloom: 0.12,
-    skyTurbidity: 4, skyRayleigh: 1.2, envIntensity: 0.9,
+    fogColor: 0xcfe0f0, fogDensity: 0.0015,
+    exposure: 1.0, bloom: 0.25, bloomThreshold: 2.4, envIntensity: 0.9,
+    sky: {
+      zenith: '#3f74c9', horizon: '#cfe2f4', ground: '#6e6a5e',
+      glow: 'rgba(255,250,235,0.85)', glowPos: 0.7,
+    },
     floodlights: false,
   },
   sunset: {
@@ -21,8 +56,11 @@ const PRESETS = {
     sunColor: 0xffa24d, sunIntensity: 2.6,
     hemiSky: 0xd98a5a, hemiGround: 0x5a4336, hemiIntensity: 0.55,
     fogColor: 0xd98a50, fogDensity: 0.006,
-    exposure: 0.95, bloom: 0.35,
-    skyTurbidity: 7, skyRayleigh: 2.6, envIntensity: 0.7,
+    exposure: 0.95, bloom: 0.45, bloomThreshold: 1.9, envIntensity: 0.7,
+    sky: {
+      zenith: '#3b2e5e', horizon: '#ff9a3c', ground: '#4a3528',
+      glow: 'rgba(255,170,80,0.95)', glowPos: 0.25,
+    },
     floodlights: false,
   },
   night: {
@@ -30,8 +68,11 @@ const PRESETS = {
     sunColor: 0x8fa8ff, sunIntensity: 0.35,
     hemiSky: 0x1a2342, hemiGround: 0x0d0f16, hemiIntensity: 0.4,
     fogColor: 0x0a0e1c, fogDensity: 0.007,
-    exposure: 1.05, bloom: 0.85,
-    skyTurbidity: 2, skyRayleigh: 0.2, envIntensity: 0.25,
+    exposure: 1.05, bloom: 0.9, bloomThreshold: 2.2, envIntensity: 0.3,
+    sky: {
+      zenith: '#050812', horizon: '#141c33', ground: '#05060a',
+      glow: 'rgba(170,190,255,0.25)', glowPos: 0.5,
+    },
     floodlights: true,
   },
 };
@@ -63,7 +104,9 @@ export class Lighting {
     // the cat, standing in for the nearest physical towers.
     this.floods = [];
     for (const side of [-1, 1]) {
-      const spot = new THREE.SpotLight(0xdfe8ff, 0, 90, Math.PI / 4.2, 0.55, 1.1);
+      // Physical inverse-square decay; intensity is candela. ~1700 cd from 17 m
+      // up gives ~4-6 lux pools on the track - bright but not blown out.
+      const spot = new THREE.SpotLight(0xdfe8ff, 0, 90, Math.PI / 4.2, 0.55, 2);
       spot.castShadow = false; // sun handles shadows; spots add sheen/pools
       const target = new THREE.Object3D();
       scene.add(target);
@@ -73,12 +116,9 @@ export class Lighting {
       this.floods.push({ spot, target, side });
     }
 
-    // Procedural sky dome (also the PMREM environment source).
-    this.sky = new Sky();
-    this.sky.scale.setScalar(4000);
-    scene.add(this.sky);
     this.pmrem = new THREE.PMREMGenerator(renderer.renderer);
     this._envRT = null;
+    this._skyTex = null;
 
     this.preset = PRESETS.day;
     this.apply('day');
@@ -100,24 +140,18 @@ export class Lighting {
 
     this.renderer.renderer.toneMappingExposure = p.exposure;
     this.renderer.bloomPass.strength = p.bloom;
+    this.renderer.bloomPass.threshold = p.bloomThreshold;
 
     for (const f of this.floods) f.spot.visible = p.floodlights;
-    if (p.floodlights) for (const f of this.floods) f.spot.intensity = 900;
+    if (p.floodlights) for (const f of this.floods) f.spot.intensity = 1700;
 
-    // Configure the analytic sky and bake it into a PMREM environment map.
-    const u = this.sky.material.uniforms;
-    u.turbidity.value = p.skyTurbidity;
-    u.rayleigh.value = p.skyRayleigh;
-    u.mieCoefficient.value = timeOfDay === 'sunset' ? 0.012 : 0.004;
-    u.mieDirectionalG.value = 0.8;
-    // At night push the "sun" below the horizon for a dark sky.
-    const skySun = timeOfDay === 'night'
-      ? new THREE.Vector3(0.2, -0.08, -0.5).normalize()
-      : this._sunDir;
-    u.sunPosition.value.copy(skySun);
+    // Gradient sky: the visible backdrop AND the PMREM environment source.
+    this._skyTex?.dispose();
+    this._skyTex = makeSkyTexture(p.sky);
+    this.scene.background = this._skyTex;
 
     this._envRT?.dispose();
-    this._envRT = this.pmrem.fromScene(this.sky, 0.04);
+    this._envRT = this.pmrem.fromEquirectangular(this._skyTex);
     this.scene.environment = this._envRT.texture;
     this.scene.environmentIntensity = p.envIntensity;
   }

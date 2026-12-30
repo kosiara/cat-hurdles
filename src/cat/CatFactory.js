@@ -57,7 +57,8 @@ class GlbCatRig {
     }
 
     // ---- Normalize orientation & size ----
-    // Face +Z: use the Head->tail1 bone direction projected on the ground.
+    // Box3.setFromObject ignores skinning, so measure with BONE world
+    // positions instead — they are what the skinned vertices follow.
     this.model.updateMatrixWorld(true);
     const headPos = this.head.getWorldPosition(new THREE.Vector3());
     const tailPos = this.tail[0].getWorldPosition(new THREE.Vector3());
@@ -67,21 +68,36 @@ class GlbCatRig {
     orient.add(this.model);
     orient.updateMatrixWorld(true);
 
-    const bbox = new THREE.Box3().setFromObject(orient);
-    const size = bbox.getSize(new THREE.Vector3());
-    const targetLen = 0.95 * visual.length; // metres nose-to-tail-base-ish
-    const s = targetLen / Math.max(1e-4, size.z * 0.75);
+    const boneBox = new THREE.Box3();
+    const v = new THREE.Vector3();
+    this.model.traverse((o) => {
+      if (o.isBone) boneBox.expandByPoint(o.getWorldPosition(v));
+    });
+    const size = boneBox.getSize(new THREE.Vector3());
+    // Bones span joint-to-joint; the mesh surface extends a little past them.
+    const targetLen = 0.95 * visual.length; // metres, nose-to-tail-base-ish
+    const s = targetLen / Math.max(1e-4, size.z * 1.1);
     orient.scale.setScalar(s);
     orient.updateMatrixWorld(true);
-    const bbox2 = new THREE.Box3().setFromObject(orient);
-    const center = bbox2.getCenter(new THREE.Vector3());
+
+    const boneBox2 = new THREE.Box3();
+    this.model.traverse((o) => {
+      if (o.isBone) boneBox2.expandByPoint(o.getWorldPosition(v));
+    });
+    const center = boneBox2.getCenter(new THREE.Vector3());
 
     // Pivot sits at mid-body so pitch/roll rotate around the torso.
-    this.hipHeight = (bbox2.max.y - bbox2.min.y) * 0.5;
+    this.hipHeight = (boneBox2.max.y - boneBox2.min.y) * 0.55;
     this.pivot = new THREE.Group();
     this.pivot.position.y = this.hipHeight;
     this.root.add(this.pivot);
-    orient.position.set(-center.x, -bbox2.min.y - this.hipHeight, -center.z);
+    // Paw bones sit slightly above the actual paw pads: drop ~2 cm so the
+    // mesh's paws rest on the ground instead of floating at joint height.
+    orient.position.set(
+      -center.x,
+      -boneBox2.min.y - this.hipHeight - 0.02,
+      -center.z,
+    );
     this.pivot.add(orient);
     this.root.scale.setScalar(visual.scale);
     this.bodyLength = targetLen * visual.scale;

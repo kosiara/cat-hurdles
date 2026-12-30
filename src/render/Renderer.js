@@ -34,8 +34,9 @@ export class Renderer {
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
       0.2,   // strength (retuned per time of day)
-      0.6,   // radius
-      0.85,  // threshold
+      0.55,  // radius
+      1.0,   // threshold: only true HDR highlights (lamps, sun glints) bloom —
+             // lower values catch fog-brightened areas and white out the frame
     );
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());

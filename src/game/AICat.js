@@ -1,0 +1,100 @@
+import * as THREE from 'three';
+import { GRAVITY, laneX } from '../core/config.js';
+import { CatAnimator } from '../cat/CatAnimator.js';
+
+// Opponent runners for 400m race mode. Each AI keeps its lane, runs a noisy
+// speed profile around a target pace, and jumps hurdles with (mostly) good
+// timing — occasionally clipping a bar for drama.
+
+export class AICat {
+  constructor(rig, lane, targetSpeed, hurdles, audio) {
+    this.rig = rig;
+    this.animator = new CatAnimator(rig);
+    this.lane = lane;
+    this.hurdles = hurdles;
+    this.audio = audio;
+
+    this.baseSpeed = targetSpeed;
+    this.speed = 0;
+    this.accel = 5 + Math.random() * 2;
+    this.position = new THREE.Vector3(laneX(lane), 0, 0);
+    this.vy = 0;
+    this.grounded = true;
+    this.running = false;
+    this.finished = false;
+    this.finishTime = null;
+    this.clumsiness = 0.08 + Math.random() * 0.12; // chance to clip a hurdle
+    this.noiseSeed = Math.random() * 100;
+    this.jumpVel = 7.8 + Math.random() * 1.2;
+  }
+
+  go() { this.running = true; }
+
+  reset(startZ) {
+    this.position.set(laneX(this.lane), 0, startZ);
+    this.speed = 0; this.vy = 0;
+    this.grounded = true; this.running = false;
+    this.finished = false; this.finishTime = null;
+  }
+
+  update(dt, raceTime, finishZ) {
+    if (this.running && !this.finished) {
+      // Pace oscillates a little so the field spreads naturally.
+      const wobble = Math.sin(raceTime * 0.6 + this.noiseSeed) * 0.5;
+      const target = this.baseSpeed + wobble;
+      this.speed += Math.sign(target - this.speed)
+        * Math.min(Math.abs(target - this.speed), this.accel * dt);
+      this.position.z += this.speed * dt;
+
+      // Jump timing: leave the ground when the next hurdle is one leap away.
+      const nextZ = this.hurdles.nextHurdleInLane(this.lane, this.position.z);
+      if (this.grounded && nextZ < Infinity) {
+        const leadTime = (2 * this.jumpVel) / -GRAVITY; // full arc duration
+        const jumpDist = this.speed * leadTime * 0.5;
+        if (nextZ - this.position.z < jumpDist) {
+          this.vy = this.jumpVel * (Math.random() < this.clumsiness ? 0.82 : 1);
+          this.grounded = false;
+        }
+      }
+
+      if (!this.grounded) {
+        this.vy += GRAVITY * dt;
+        this.position.y += this.vy * dt;
+        if (this.position.y <= 0) {
+          this.position.y = 0; this.vy = 0; this.grounded = true;
+          this.animator.triggerLand(0.3);
+        }
+        // A short jump clips the bar.
+        const over = this.hurdles.nextHurdleInLane(this.lane, this.position.z - 0.6);
+        if (Math.abs(over - this.position.z) < 0.5 && this.position.y < 0.45 && this.position.y > 0.05) {
+          this.hurdles.aiKnock(this.lane, over, this.speed);
+          this.speed *= 0.82;
+          this.animator.triggerStumble(0.5);
+        }
+      }
+
+      if (this.position.z >= finishZ) {
+        this.finished = true;
+        this.finishTime = raceTime;
+      }
+    } else if (this.finished) {
+      // Ease off past the line.
+      this.speed = Math.max(0, this.speed - dt * 4);
+      this.position.z += this.speed * dt;
+    }
+
+    this.rig.root.position.copy(this.position);
+    const state = !this.grounded ? 'air'
+      : this.running && this.speed > 0.5 ? 'run'
+      : this.running ? 'run' : 'crouch';
+    this.animator.update(dt, {
+      state, speed: this.speed, vy: this.vy, lean: 0,
+      strideLen: 1.6 + this.speed * 0.14,
+    });
+  }
+
+  onWorldShift(dz) {
+    this.position.z -= dz;
+    this.rig.root.position.z -= dz;
+  }
+}

@@ -26,6 +26,7 @@ export class CatController {
     this.jumpHeld = false;
 
     this.stumbleSlow = 0;      // 0..1 speed penalty that decays
+    this.boostTimer = 0;       // perfect-jump speed boost (trick mode)
     this.lateralVel = 0;
     this.lean = 0;
 
@@ -62,6 +63,11 @@ export class CatController {
     this.stumbleSlow = Math.min(1, this.stumbleSlow + effective);
     this.animator.triggerStumble(strength);
     return lost;
+  }
+
+  /** Temporary top-speed boost (perfect-jump reward). */
+  boost(seconds) {
+    this.boostTimer = Math.max(this.boostTimer, seconds);
   }
 
   /** Hard frontal hit: strong knockback instead of a freeze. */
@@ -105,8 +111,10 @@ export class CatController {
     }
 
     // ---- Forward speed ----
+    if (this.boostTimer > 0) this.boostTimer -= dt;
     if (this.running) {
-      const target = this.stats.topSpeed * (1 - this.stumbleSlow * 0.6);
+      const boost = this.boostTimer > 0 ? 1.18 : 1;
+      const target = this.stats.topSpeed * boost * (1 - this.stumbleSlow * 0.6);
       const accel = this.stats.accel * (this.speed < target ? 1 : 3);
       this.speed += Math.sign(target - this.speed)
         * Math.min(Math.abs(target - this.speed), accel * dt);
