@@ -181,8 +181,8 @@ export class HurdleManager {
     }
 
     // Gap until the next pattern shrinks with the tier.
-    const minGap = (26 - t * 12) * sparse / diffK;
-    return endZ + minGap + Math.random() * 12;
+    const minGap = (13 - t * 6) * sparse / diffK;
+    return endZ + minGap + Math.random() * 6;
   }
 
   // ---------------- Knock-over physics ----------------
