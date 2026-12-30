@@ -173,6 +173,7 @@ export class Game {
       time: 0, score: 0, combo: 0, cleared: 0, knocked: 0, perfects: 0,
       lives: mode === 'race' ? 0 : START_LIVES,
       finished: false, place: 0,
+      distance: 0, distanceOffset: 0, // offset accumulates across world shifts
     };
 
     // Stats may depend on difficulty, so rebuild the controller numbers.
@@ -367,13 +368,13 @@ export class Game {
         if (ev.stepped) this.sound.footstep();
         if (ev.laneChanged) this.sound.click();
 
+        run.distance = run.distanceOffset + ctrl.position.z;
+
         this.hurdles.collide(ctrl);
-        this.hurdles.update(dt, ctrl.position.z, ctrl.speed);
+        this.hurdles.update(dt, ctrl.position.z, ctrl.speed, run.distance);
         this.physics.step(dt);
 
         for (const ai of this.aiCats) ai.update(dt, run.time, this.finishZ);
-
-        run.distance = ctrl.position.z;
 
         // Race finish: brief slow-motion photo finish.
         if (this.ui.mode === 'race' && ctrl.position.z >= this.finishZ && !run.finished) {
@@ -423,10 +424,10 @@ export class Game {
     } else if (mode === 'trick') {
       tierText = String(Math.round(run.score));
     } else {
-      tierText = String(this.hurdles.tierFor(ctrl.position.z));
+      tierText = String(this.hurdles.tierFor(run.distance));
     }
     this.ui.setHud({
-      distance: ctrl.position.z,
+      distance: run.distance,
       speed: ctrl.speed,
       tierText,
       time: run.time,
@@ -441,6 +442,7 @@ export class Game {
     const ctrl = this.player.controller;
     if (ctrl.position.z < WORLD_SHIFT) return;
     const dz = WORLD_SHIFT;
+    if (this.run) this.run.distanceOffset += dz;
     ctrl.onWorldShift(dz);
     for (const ai of this.aiCats) ai.onWorldShift(dz);
     this.hurdles.onWorldShift(dz);

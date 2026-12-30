@@ -307,10 +307,12 @@ export class HurdleManager {
 
   // ---------------- Frame update ----------------
 
-  update(dt, catZ, catSpeed) {
+  update(dt, catZ, catSpeed, totalDistance = catZ) {
     // Spawn ahead (endless & trick modes spawn forever; race is pre-built).
+    // catZ is world-local (reset by origin shifts); totalDistance is the
+    // cumulative run distance that drives difficulty.
     if (this.config.mode !== 'race') {
-      const tier = this.tierFor(catZ);
+      const tier = this.tierFor(totalDistance);
       while (this.nextSpawnZ < catZ + 260) {
         this.nextSpawnZ = this._spawnPattern(this.nextSpawnZ, tier);
       }
