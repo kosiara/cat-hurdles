@@ -102,11 +102,12 @@ export class CatController {
       else this.bufferTimer += dt;
       this.jumpHeld = input.jumpHeld();
 
-      if (input.leftPressed() && this.lane > 0) {
-        this.lane--; ev.laneChanged = -1;
+      // Camera looks down +Z, so screen-right is world -X (lower lane index).
+      if (input.leftPressed() && this.lane < LANE_COUNT - 1) {
+        this.lane++; ev.laneChanged = -1;
       }
-      if (input.rightPressed() && this.lane < LANE_COUNT - 1) {
-        this.lane++; ev.laneChanged = 1;
+      if (input.rightPressed() && this.lane > 0) {
+        this.lane--; ev.laneChanged = 1;
       }
     }
 
