@@ -127,6 +127,24 @@ export class Environment {
     this.barrierMat = new THREE.MeshStandardMaterial({ color: 0x33518f, roughness: 0.6, metalness: 0.3 });
     this.poleMat = new THREE.MeshStandardMaterial({ color: 0x5c6470, roughness: 0.5, metalness: 0.7 });
 
+    // Sponsor ad boards mounted on the barriers (one material+geo per ad,
+    // sized to each image's aspect so nothing is stretched).
+    const texLoader = new THREE.TextureLoader();
+    const AD_HEIGHT = 0.9;
+    const adDefs = [
+      { url: 'ads/ad-f1.jpg', aspect: 2798 / 806 },
+      { url: 'ads/ad-cheetah.jpg', aspect: 1000 / 563 },
+    ];
+    this.adMats = [];
+    this.adGeos = [];
+    for (const def of adDefs) {
+      const tex = texLoader.load(def.url);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      this.adMats.push(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+      this.adGeos.push(new THREE.PlaneGeometry(AD_HEIGHT * def.aspect, AD_HEIGHT));
+    }
+
     this.trackGeo = new THREE.PlaneGeometry(TRACK_HALF_WIDTH * 2, TILE_LENGTH);
     this.grassGeo = new THREE.PlaneGeometry(26, TILE_LENGTH);
     this.curbGeo = new THREE.BoxGeometry(0.25, 0.09, TILE_LENGTH);
@@ -171,6 +189,18 @@ export class Environment {
       barrier.castShadow = true;
       barrier.receiveShadow = true;
       tile.add(barrier);
+    }
+
+    // Sponsor banners on the track-facing side of the barriers, spaced apart.
+    for (const side of [-1, 1]) {
+      const slots = [-20, -10, 0, 10, 20];
+      for (let i = 0; i < slots.length; i++) {
+        const ad = (i + (side > 0 ? 0 : 1)) % this.adMats.length;
+        const banner = new THREE.Mesh(this.adGeos[ad], this.adMats[ad]);
+        banner.position.set(side * (TRACK_HALF_WIDTH + 4.14), 0.55, slots[i]);
+        banner.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        tile.add(banner);
+      }
     }
 
     // Tiered spectator stands with a crowd plane.
@@ -225,6 +255,7 @@ export class Environment {
     // Dim the surroundings at night so the scene reads grey, not daylight.
     const dim = tod === 'night' ? 0.55 : tod === 'sunset' ? 0.85 : 1.0;
     this.crowdMat.color.setScalar(dim);
+    for (const m of this.adMats) m.color.setScalar(dim);
     this.standMat.color.set(0x9aa0ad).multiplyScalar(dim);
     this.grassMat.color.setScalar(tod === 'night' ? 0.6 : 1.0);
   }
