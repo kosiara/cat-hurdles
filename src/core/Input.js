@@ -25,6 +25,7 @@ export class Input {
     window.addEventListener('blur', () => this.down.clear());
   }
 
+  sprintHeld()   { return this.down.has('ShiftLeft') || this.down.has('ShiftRight'); }
   jumpPressed()  { return this.pressed.has('Space') || this.pressed.has('KeyW') || this.pressed.has('ArrowUp'); }
   jumpHeld()     { return this.down.has('Space') || this.down.has('KeyW') || this.down.has('ArrowUp'); }
   leftPressed()  { return this.pressed.has('KeyA') || this.pressed.has('ArrowLeft'); }

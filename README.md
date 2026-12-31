@@ -36,6 +36,7 @@ plays identically. You'll see a console note about which rig is in use.
 | --- | --- |
 | `Space` / `W` / `↑` | Jump (buffered — press just before landing to chain) |
 | `A` / `D` / `←` / `→` | Switch lanes (snappy slide with body lean) |
+| `Shift` (hold) | Sprint — double speed while held |
 | `Esc` | Pause (Continue / Restart / Settings / Quit) |
 
 Jumping has **coyote time** (a short grace period after running off a rhythm

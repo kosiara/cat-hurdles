@@ -51,6 +51,7 @@ export class CatController {
     this.running = false;
     this.frozen = true;
     this.stumbleSlow = 0;
+    this.sprinting = false;
     this.lane = Math.floor(LANE_COUNT / 2);
     this.position.x = laneX(this.lane);
   }
@@ -101,6 +102,7 @@ export class CatController {
       if (input.jumpPressed()) this.bufferTimer = 0;
       else this.bufferTimer += dt;
       this.jumpHeld = input.jumpHeld();
+      this.sprinting = input.sprintHeld();
 
       // Camera looks down +Z, so screen-right is world -X (lower lane index).
       if (input.leftPressed() && this.lane < LANE_COUNT - 1) {
@@ -115,8 +117,11 @@ export class CatController {
     if (this.boostTimer > 0) this.boostTimer -= dt;
     if (this.running) {
       const boost = this.boostTimer > 0 ? 1.18 : 1;
-      const target = this.stats.topSpeed * boost * (1 - this.stumbleSlow * 0.6);
-      const accel = this.stats.accel * (this.speed < target ? 1 : 3);
+      const sprint = this.sprinting ? 2 : 1;   // Shift held: double speed
+      const target = this.stats.topSpeed * boost * sprint * (1 - this.stumbleSlow * 0.6);
+      // Accelerate harder while sprinting so Shift responds immediately;
+      // decelerate fast when it's released.
+      const accel = this.stats.accel * (this.speed < target ? sprint : 3);
       this.speed += Math.sign(target - this.speed)
         * Math.min(Math.abs(target - this.speed), accel * dt);
     }
