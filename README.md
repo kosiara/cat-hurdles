@@ -12,6 +12,10 @@ you clip them.
 ![Vite](https://img.shields.io/badge/Vite-build-646CFF)
 ![No assets needed](https://img.shields.io/badge/runs-with%20zero%20external%20assets-success)
 
+![Sprinting down the track at full speed](docs/screenshots/gameplay.jpg)
+
+![Pre-race menu with breed, time of day, difficulty and mode selection](docs/screenshots/menu.jpg)
+
 ---
 
 ## Quick start
