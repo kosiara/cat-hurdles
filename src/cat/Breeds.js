@@ -78,7 +78,8 @@ export function gameplayStats(breed, difficulty) {
     easy: 0.85, medium: 1.0, hard: 1.15, veryhard: 1.3, insane: 1.45,
   }[difficulty] ?? 1;
   return {
-    topSpeed: (9.5 + s.speed * 4.5) * diffSpeed,     // m/s
+    // Baseline breed (speed 0.6) hits 18 m/s on medium difficulty.
+    topSpeed: (13.8 + s.speed * 7.0) * diffSpeed,    // m/s
     accel: 4.5 + (1 - s.weight) * 4 + s.speed * 2,   // m/s^2
     jumpVel: 7.6 + s.jump * 1.8,                     // m/s initial vertical
     laneSpeed: 6 + s.agility * 7,                    // lateral m/s
