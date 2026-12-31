@@ -135,8 +135,12 @@ export class HurdleManager {
     const diff = this.config.difficulty;
     const first = 45;
     const spacing = { easy: 35, medium: 32, hard: 29, veryhard: 26, insane: 23 }[diff] ?? 32;
-    for (let i = 0; i < 10; i++) {
-      const z = first + i * spacing;
+    // Insane runs 15 flights instead of 10, each nudged off the beat.
+    const flights = diff === 'insane' ? 15 : 10;
+    const step = diff === 'insane' ? 320 / 14 : spacing;
+    for (let i = 0; i < flights; i++) {
+      const jitter = diff === 'insane' && i > 0 ? (Math.random() - 0.5) * 7 : 0;
+      const z = first + i * step + jitter;
       for (let lane = 0; lane < LANE_COUNT; lane++) this._spawnUnit(lane, z, true);
     }
   }
@@ -186,6 +190,20 @@ export class HurdleManager {
 
     // Gap until the next pattern shrinks with the tier.
     const minGap = (13 - t * 6) * sparse / diffK;
+    if (this.config.difficulty === 'insane') {
+      // 50% more hurdles than the regular insane tuning: tighter average
+      // gaps whose length swings 30%-170% so no rhythm settles in, plus
+      // off-beat stray hurdles dropped inside the gaps.
+      const gap = Math.max(3, (minGap + 3) / 1.5 * (0.3 + Math.random() * 1.4));
+      if (Math.random() < 0.8) {
+        const strays = Math.random() < 0.5 ? 2 : 1;
+        for (let i = 0; i < strays; i++) {
+          const lane = Math.floor(Math.random() * LANE_COUNT);
+          this._spawnUnit(lane, endZ + 2 + Math.random() * (gap - 2), false);
+        }
+      }
+      return endZ + gap;
+    }
     return endZ + minGap + Math.random() * 6;
   }
 
