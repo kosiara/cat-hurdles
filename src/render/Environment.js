@@ -187,6 +187,10 @@ export class Environment {
       }
       const crowd = new THREE.Mesh(this.crowdGeo, this.crowdMat);
       crowd.position.set(side * (TRACK_HALF_WIDTH + 12.6), 4.6, 0);
+      // Yaw to face the track FIRST, then lean back around the stand's own
+      // horizontal axis (YXZ). With the default XYZ order the lean happens
+      // around the world X axis and skews the plane into a parallelogram.
+      crowd.rotation.order = 'YXZ';
       crowd.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
       crowd.rotation.x = -0.45;
       tile.add(crowd);
