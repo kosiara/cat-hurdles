@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   LANE_COUNT, LANE_WIDTH, laneX, HURDLE_BAR_HEIGHT,
 } from '../core/config.js';
+import { enableBlurLayer } from '../render/Renderer.js';
 
 // Hurdles: spawning patterns, player collision, and physics-driven knock-over.
 // Intact hurdles are static meshes (cheap). The moment one is clipped, its
@@ -85,6 +86,7 @@ export class HurdleManager {
     bar.castShadow = true;
     group.add(bar);
 
+    enableBlurLayer(group); // hurdles (and their debris) get the sprint trail
     return { group, frame, bar, lane: 0, z: 0, alive: false, scored: false, wall: false };
   }
 

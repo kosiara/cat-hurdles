@@ -8,6 +8,7 @@ import { CatController } from '../cat/CatController.js';
 import { gameplayStats, BREEDS } from '../cat/Breeds.js';
 import { AICat } from '../game/AICat.js';
 import { Input } from './Input.js';
+import { enableBlurLayer } from '../render/Renderer.js';
 import { WORLD_SHIFT, LANE_COUNT, laneX } from './config.js';
 
 const RACE_DISTANCE = 400;
@@ -158,6 +159,7 @@ export class Game {
     const stats = gameplayStats(breed, this.ui.difficulty);
     const controller = new CatController(rig, animator, stats);
     controller.reset(0);
+    enableBlurLayer(rig.root); // sprint motion trail applies to the cat
     this.r.scene.add(rig.root);
     this.player = { rig, animator, controller, breed };
     if (this.state === 'menu') rig.setIdleClip?.(true);
@@ -181,7 +183,7 @@ export class Game {
     this.state = 'menu';
     this.timeScale = 1;
     this.ui.setSprint(false);
-    this.r.afterimagePass.enabled = false;
+    this.r.setSprintBlur(false);
     this.sound.stopCrowd();
     this.hurdles.reset('menu-none', this.ui.difficulty);
     this.environment.setFinishLine(null);
@@ -243,6 +245,7 @@ export class Game {
       const pace = playerStats.topSpeed * (0.88 + Math.random() * 0.16);
       const ai = new AICat(rig, lane, pace, this.hurdles, this.sound);
       ai.reset(0);
+      enableBlurLayer(rig.root);
       this.r.scene.add(rig.root);
       this.aiCats.push(ai);
     }
@@ -289,7 +292,7 @@ export class Game {
     run.finished = true;
     this.state = 'results';
     this.ui.setSprint(false);
-    this.r.afterimagePass.enabled = false;
+    this.r.setSprintBlur(false);
     this.sound.stopCrowd();
 
     const rows = [];
@@ -424,7 +427,7 @@ export class Game {
         // Sprint feedback: HUD sign + slight speed-blur trail.
         const sprinting = !!ctrl.sprinting && ctrl.running;
         this.ui.setSprint(sprinting);
-        this.r.afterimagePass.enabled = sprinting;
+        this.r.setSprintBlur(sprinting);
 
         this._updateHud();
         this.environment.update(ctrl.position.z);
