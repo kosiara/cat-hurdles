@@ -28,13 +28,22 @@ const BONE_MAP = {
   },
 };
 
-// Per-category rotation signs for mapping abstract pose angles onto the
-// Blender bone roll conventions. Tweak here if a joint bends the wrong way.
-const SIGN = { spine: -1, neck: -1, head: -1, tailCurl: -1, hip: 1, knee: 1, ankle: -1 };
+// Blender bone rolls are arbitrary, so instead of hardcoding rotation axes we
+// CALIBRATE each joint at build time: rotate it slightly around each local
+// axis, watch which way a probe point (foot, tail tip, head...) moves in
+// world space, and keep the axis/sign that moves it in the intended
+// direction. This guarantees legs swing forward/backward, tails curl up, etc.
+// regardless of how the rig was authored.
 
 const _qTmp = new THREE.Quaternion();
-const _axisX = new THREE.Vector3(1, 0, 0);
-const _axisZ = new THREE.Vector3(0, 0, 1);
+const _AXES = [
+  new THREE.Vector3(1, 0, 0),
+  new THREE.Vector3(0, 1, 0),
+  new THREE.Vector3(0, 0, 1),
+];
+const _DIR_FWD = new THREE.Vector3(0, 0, 1);  // world forward (run direction)
+const _DIR_UP = new THREE.Vector3(0, 1, 0);
+const _DIR_SIDE = new THREE.Vector3(1, 0, 0);
 
 class GlbCatRig {
   constructor(sourceScene, animations, visual) {
@@ -126,6 +135,8 @@ class GlbCatRig {
       record(leg.hip); record(leg.knee); record(leg.ankle);
     }
 
+    this._calibrateAxes();
+
     this.mixer = null;
     this.idleAction = null;
     if (animations?.length) {
@@ -133,6 +144,54 @@ class GlbCatRig {
       this.idleAction = this.mixer.clipAction(animations[0]);
     }
     this.idlePlaying = false;
+  }
+
+  /**
+   * Find, for one joint, the local rotation axis+sign whose positive rotation
+   * moves `probe` along world `dir`. The rig must be in rest pose.
+   */
+  _probeAxis(bone, probe, dir) {
+    const rest = this.rest.get(bone);
+    const base = probe.getWorldPosition(new THREE.Vector3());
+    const moved = new THREE.Vector3();
+    let best = { axis: _AXES[0], sign: 1, score: -1 };
+    for (const axis of _AXES) {
+      bone.quaternion.copy(rest).multiply(_qTmp.setFromAxisAngle(axis, 0.25));
+      bone.updateMatrixWorld(true);
+      probe.getWorldPosition(moved).sub(base);
+      const score = moved.dot(dir);
+      if (Math.abs(score) > Math.abs(best.score)) {
+        best = { axis, sign: Math.sign(score) || 1, score };
+      }
+    }
+    bone.quaternion.copy(rest);
+    bone.updateMatrixWorld(true);
+    return { axis: best.axis, sign: best.sign };
+  }
+
+  _calibrateAxes() {
+    this.root.updateMatrixWorld(true);
+    const end = (b) => b.children[0] ?? b; // leaf "_end" node as probe point
+
+    this.cal = {
+      // Spine curl: positive pose arches the back upward.
+      spine: this.spine.map((b) => this._probeAxis(b, end(b), _DIR_UP)),
+      // Pose convention: positive neck/head pitch = nose DOWN.
+      neck: this._probeAxis(this.neck, end(this.head), _DIR_UP.clone().negate()),
+      headPitch: this._probeAxis(this.head, end(this.head), _DIR_UP.clone().negate()),
+      headYaw: this._probeAxis(this.head, end(this.head), _DIR_SIDE),
+      // Tail: curl raises the tip, sway moves it sideways.
+      tail: this.tail.map((b) => ({
+        curl: this._probeAxis(b, end(this.tail[3]), _DIR_UP),
+        sway: this._probeAxis(b, end(this.tail[3]), _DIR_SIDE),
+      })),
+      // Legs: positive hip/knee/ankle rotation swings the paw FORWARD.
+      legs: Object.fromEntries(Object.entries(this.legs).map(([key, leg]) => [key, {
+        hip: this._probeAxis(leg.hip, end(leg.ankle), _DIR_FWD),
+        knee: this._probeAxis(leg.knee, end(leg.ankle), _DIR_FWD),
+        ankle: this._probeAxis(leg.ankle, end(leg.ankle), _DIR_FWD),
+      }])),
+    };
   }
 
   /** Menu idle: play the GLB's own idle clip instead of procedural posing. */
@@ -161,45 +220,47 @@ class GlbCatRig {
     this.model.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) o.castShadow = on; });
   }
 
-  _set(boneObj, axis, angle) {
+  /** Set bone = rest * rotation(angle) around a calibrated axis. */
+  _set(boneObj, cal, angle) {
     boneObj.quaternion.copy(this.rest.get(boneObj))
-      .multiply(_qTmp.setFromAxisAngle(axis, angle));
+      .multiply(_qTmp.setFromAxisAngle(cal.axis, angle * cal.sign));
   }
 
-  _add(boneObj, axis, angle) {
-    boneObj.quaternion.multiply(_qTmp.setFromAxisAngle(axis, angle));
+  /** Multiply an additional calibrated-axis rotation onto the bone. */
+  _add(boneObj, cal, angle) {
+    boneObj.quaternion.multiply(_qTmp.setFromAxisAngle(cal.axis, angle * cal.sign));
   }
 
   applyPose(p) {
     this.pivot.position.y = this.hipHeight + p.bodyY;
     this.pivot.rotation.set(p.bodyPitch, 0, -p.bodyRoll);
 
-    // Spine curl distributed over the three loose spine bones.
-    const curl = p.spineCurl * SIGN.spine;
-    this._set(this.spine[0], _axisX, curl * 0.4); // butt
-    this._set(this.spine[1], _axisX, curl * 0.5); // belly
-    this._set(this.spine[2], _axisX, curl * 0.45); // chest
+    // Spine curl distributed over the three loose spine bones (+ = arch up).
+    const curlAmts = [0.4, 0.5, 0.45]; // butt, belly, chest
+    this.spine.forEach((b, i) => this._set(b, this.cal.spine[i], p.spineCurl * curlAmts[i]));
 
-    this._set(this.neck, _axisX, p.neckPitch * SIGN.neck);
-    this._set(this.head, _axisX, p.headPitch * SIGN.head);
-    this._add(this.head, _axisZ, p.headYaw); // bone-local Z ~ world yaw for a Y-up head bone
+    this._set(this.neck, this.cal.neck, p.neckPitch);
+    this._set(this.head, this.cal.headPitch, p.headPitch);
+    this._add(this.head, this.cal.headYaw, p.headYaw);
 
     for (let i = 0; i < this.tail.length; i++) {
       const b = this.tail[i];
       const wave = Math.sin(p.tailWave - i * 0.9);
       const curlAmt = (i === 0 ? p.tailCurl * 0.9 : p.tailCurl * 0.35) + wave * 0.12;
-      b.quaternion.copy(this.rest.get(b))
-        .multiply(_qTmp.setFromAxisAngle(_axisX, curlAmt * SIGN.tailCurl));
-      this._add(b, _axisZ, p.tailSway * (i === 0 ? 0.4 : 0.3) + wave * 0.1);
+      this._set(b, this.cal.tail[i].curl, curlAmt);
+      this._add(b, this.cal.tail[i].sway, p.tailSway * (i === 0 ? 0.4 : 0.3) + wave * 0.1);
     }
 
+    // Legs: calibrated so positive = paw swings forward. Knee flex folds the
+    // paw backward on front legs (elbow) and forward on hind legs (hock).
     for (const key of ['FL', 'FR', 'BL', 'BR']) {
       const leg = this.legs[key];
+      const cal = this.cal.legs[key];
       const lp = p.legs[key];
-      const isFront = key[0] === 'F';
-      this._set(leg.hip, _axisX, lp.hip * SIGN.hip);
-      this._set(leg.knee, _axisX, (isFront ? lp.knee : -lp.knee) * SIGN.knee);
-      this._set(leg.ankle, _axisX, (isFront ? -lp.ankle : lp.ankle) * SIGN.ankle);
+      const flexDir = key[0] === 'F' ? -1 : 1;
+      this._set(leg.hip, cal.hip, lp.hip);
+      this._set(leg.knee, cal.knee, lp.knee * flexDir);
+      this._set(leg.ankle, cal.ankle, lp.ankle * flexDir * 0.6);
     }
   }
 
