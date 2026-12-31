@@ -258,6 +258,12 @@ export class UI {
     }
   }
 
+  setSprint(on) {
+    if (this._sprintShown === on) return;
+    this._sprintShown = on;
+    $('sprint-sign').classList.toggle('show', on);
+  }
+
   toast(text, ms = 1300) {
     const el = $('hud-toast');
     el.textContent = text;

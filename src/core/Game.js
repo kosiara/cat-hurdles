@@ -103,7 +103,9 @@ export class Game {
       run.cleared++;
       if (this.ui.mode === 'trick') {
         const perfect = margin < 0.15;
-        const points = (perfect ? 150 : 50) * run.combo;
+        // Sprinting doubles every point earned — risk and reward.
+        const sprintX = this.player.controller.sprinting ? 2 : 1;
+        const points = (perfect ? 150 : 50) * run.combo * sprintX;
         run.score += points;
         if (perfect) {
           run.perfects++;
@@ -178,6 +180,8 @@ export class Game {
   toMenu() {
     this.state = 'menu';
     this.timeScale = 1;
+    this.ui.setSprint(false);
+    this.r.afterimagePass.enabled = false;
     this.sound.stopCrowd();
     this.hurdles.reset('menu-none', this.ui.difficulty);
     this.environment.setFinishLine(null);
@@ -284,6 +288,8 @@ export class Game {
     const mode = this.ui.mode;
     run.finished = true;
     this.state = 'results';
+    this.ui.setSprint(false);
+    this.r.afterimagePass.enabled = false;
     this.sound.stopCrowd();
 
     const rows = [];
@@ -414,6 +420,11 @@ export class Game {
             this._endRun(true);
           }, 650);
         }
+
+        // Sprint feedback: HUD sign + slight speed-blur trail.
+        const sprinting = !!ctrl.sprinting && ctrl.running;
+        this.ui.setSprint(sprinting);
+        this.r.afterimagePass.enabled = sprinting;
 
         this._updateHud();
         this.environment.update(ctrl.position.z);

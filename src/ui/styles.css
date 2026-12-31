@@ -156,6 +156,24 @@ html, body {
 .hud-stat span:last-child { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .hud-stat.small span:last-child { font-size: 16px; }
 
+/* Sprint indicator above the lives / HIT bar */
+#sprint-sign {
+  position: absolute; bottom: 86px; left: 22px;
+  background: rgba(10, 12, 22, 0.55);
+  border: 1px solid rgba(255, 179, 71, 0.6);
+  border-radius: 10px; padding: 7px 13px;
+  font-size: 13px; font-weight: 800; letter-spacing: 1.5px;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(255, 170, 60, 0.7);
+  display: none;
+  animation: sprint-pulse 0.7s ease-in-out infinite alternate;
+}
+#sprint-sign.show { display: block; }
+@keyframes sprint-pulse {
+  from { opacity: 0.75; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.04); }
+}
+
 #hud-lives { display: flex; gap: 5px; font-size: 22px; }
 #hud-lives .life { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
 #hud-lives .life.lost { opacity: 0.25; filter: grayscale(1); }

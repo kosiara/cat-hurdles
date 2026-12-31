@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // Owns the WebGL renderer, scene, camera and the post-processing chain.
@@ -39,6 +40,12 @@ export class Renderer {
              // lower values catch fog-brightened areas and white out the frame
     );
     this.composer.addPass(this.bloomPass);
+
+    // Slight motion-blur trail while sprinting (toggled by Game each frame).
+    this.afterimagePass = new AfterimagePass(0.72);
+    this.afterimagePass.enabled = false;
+    this.composer.addPass(this.afterimagePass);
+
     this.composer.addPass(new OutputPass());
 
     window.addEventListener('resize', () => this.onResize());
