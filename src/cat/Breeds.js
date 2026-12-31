@@ -14,7 +14,7 @@ export const BREEDS = [
     desc: 'Balanced all-rounder. Reliable in every event.',
     stats: { speed: 0.6, jump: 0.6, agility: 0.6, weight: 0.5 },
     visual: {
-      tint: 0xa98c6a, accent: 0x6e5844, scale: 1.0, length: 1.0,
+      tint: 0xa98c6a, accent: 0x6e5844, scale: 1.0, length: 1.0, gaitAmp: 1.0,
       tailScale: 1.0, fluff: 0.3, earScale: 1.0, pattern: 'tabby',
     },
   },
@@ -24,7 +24,7 @@ export const BREEDS = [
     desc: 'Big and fluffy. High momentum, heavier landings.',
     stats: { speed: 0.65, jump: 0.5, agility: 0.4, weight: 0.95 },
     visual: {
-      tint: 0xffffff, accent: 0x7a5c40, scale: 1.18, length: 1.15,
+      tint: 0xffffff, accent: 0x7a5c40, scale: 1.18, length: 1.15, gaitAmp: 1.4,
       tailScale: 1.25, fluff: 1.0, earScale: 1.1, pattern: 'tabby',
       useGlb: true, // the bundled maine-cat-final.glb IS this cat
     },
@@ -35,7 +35,7 @@ export const BREEDS = [
     desc: 'Sleek and fast with razor-sharp lane switching.',
     stats: { speed: 0.85, jump: 0.65, agility: 0.95, weight: 0.3 },
     visual: {
-      tint: 0xe8dcc8, accent: 0x4a3326, scale: 0.92, length: 1.0,
+      tint: 0xe8dcc8, accent: 0x4a3326, scale: 0.92, length: 1.0, gaitAmp: 0.95,
       tailScale: 1.05, fluff: 0.1, earScale: 1.2, pattern: 'point',
     },
   },
@@ -45,7 +45,7 @@ export const BREEDS = [
     desc: 'Compact plush coat. Steady, forgiving control.',
     stats: { speed: 0.5, jump: 0.5, agility: 0.55, weight: 0.7 },
     visual: {
-      tint: 0xd9d2c8, accent: 0xb8aea0, scale: 0.95, length: 0.9,
+      tint: 0xd9d2c8, accent: 0xb8aea0, scale: 0.95, length: 0.9, gaitAmp: 1.05,
       tailScale: 0.85, fluff: 0.9, earScale: 0.8, pattern: 'solid',
     },
   },
@@ -55,7 +55,7 @@ export const BREEDS = [
     desc: 'Explosive athlete with the highest leap arc.',
     stats: { speed: 0.8, jump: 0.95, agility: 0.7, weight: 0.45 },
     visual: {
-      tint: 0xd8a44e, accent: 0x5c3a1e, scale: 1.0, length: 1.05,
+      tint: 0xd8a44e, accent: 0x5c3a1e, scale: 1.0, length: 1.05, gaitAmp: 1.15,
       tailScale: 0.95, fluff: 0.2, earScale: 1.0, pattern: 'spots',
     },
   },
@@ -65,7 +65,7 @@ export const BREEDS = [
     desc: 'Aerodynamic and hairless. Rapid acceleration.',
     stats: { speed: 0.75, jump: 0.7, agility: 0.8, weight: 0.2 },
     visual: {
-      tint: 0xd8b4a4, accent: 0xb08a78, scale: 0.9, length: 0.95,
+      tint: 0xd8b4a4, accent: 0xb08a78, scale: 0.9, length: 0.95, gaitAmp: 0.95,
       tailScale: 0.9, fluff: 0.0, earScale: 1.35, pattern: 'skin',
     },
   },

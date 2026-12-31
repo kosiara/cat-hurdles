@@ -17,6 +17,14 @@ export class CatAnimator {
     this.idleTime = 0;
     this.landTimer = 0;      // squash timer after touchdown
     this.stumbleTimer = 0;
+    this.gaitAmp = 1;        // breed gait: big cats swing their legs further
+    this.strideScale = 1;    // ...and take longer, slower strides
+  }
+
+  /** Per-breed gait scale (Maine Coon ~1.4, small sleek cats ~0.95). */
+  setGait(amp = 1) {
+    this.gaitAmp = amp;
+    this.strideScale = Math.sqrt(amp);
   }
 
   triggerLand(hardness) {
@@ -115,10 +123,11 @@ export class CatAnimator {
 
   _poseRun(t, ctx, dt) {
     this._reset(t);
-    const stride = Math.max(1.2, ctx.strideLen ?? 2.2);
+    const stride = Math.max(1.2, (ctx.strideLen ?? 2.2) * this.strideScale);
     this.phase += (ctx.speed / stride) * Math.PI * 2 * dt;
     const p = this.phase;
-    const amp = Math.min(1, ctx.speed / 10);           // amplitude grows with speed
+    // Amplitude grows with speed, scaled by the breed's gait.
+    const amp = Math.min(1, ctx.speed / 10) * this.gaitAmp;
 
     // Rotary gallop: hind pair drives (slightly out of phase), front pair
     // catches half a cycle later.

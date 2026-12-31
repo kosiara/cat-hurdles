@@ -156,6 +156,7 @@ export class Game {
     }
     const rig = this.catFactory.createRig(breed.visual);
     const animator = new CatAnimator(rig);
+    animator.setGait(breed.visual.gaitAmp);
     const stats = gameplayStats(breed, this.ui.difficulty);
     const controller = new CatController(rig, animator, stats);
     controller.reset(0);
@@ -244,6 +245,7 @@ export class Game {
       // AI pace brackets the player's top speed so races stay tight.
       const pace = playerStats.topSpeed * (0.88 + Math.random() * 0.16);
       const ai = new AICat(rig, lane, pace, this.hurdles, this.sound);
+      ai.animator.setGait(breed.visual.gaitAmp);
       ai.reset(0);
       enableBlurLayer(rig.root);
       this.r.scene.add(rig.root);
