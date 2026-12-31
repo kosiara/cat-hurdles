@@ -130,7 +130,7 @@ export class Environment {
     // Sponsor ad boards mounted on the barriers (one material+geo per ad,
     // sized to each image's aspect so nothing is stretched).
     const texLoader = new THREE.TextureLoader();
-    const AD_HEIGHT = 1.8;
+    const AD_HEIGHT = 1.2;
     const AD_GAP = 3.8;
     const adDefs = [
       { url: 'ads/ad-f1.jpg', aspect: 2798 / 806 },
@@ -159,7 +159,7 @@ export class Environment {
     this.trackGeo = new THREE.PlaneGeometry(TRACK_HALF_WIDTH * 2, TILE_LENGTH);
     this.grassGeo = new THREE.PlaneGeometry(26, TILE_LENGTH);
     this.curbGeo = new THREE.BoxGeometry(0.25, 0.09, TILE_LENGTH);
-    this.barrierGeo = new THREE.BoxGeometry(0.1, 2.0, TILE_LENGTH);
+    this.barrierGeo = new THREE.BoxGeometry(0.1, 1.33, TILE_LENGTH);
     this.standStepGeo = new THREE.BoxGeometry(2.2, 1.25, TILE_LENGTH);
     this.crowdGeo = new THREE.PlaneGeometry(TILE_LENGTH, 7.2);
     this.poleGeo = new THREE.CylinderGeometry(0.16, 0.22, 17, 8);
@@ -196,7 +196,7 @@ export class Environment {
     // Perimeter barriers between track apron and stands.
     for (const side of [-1, 1]) {
       const barrier = new THREE.Mesh(this.barrierGeo, this.barrierMat);
-      barrier.position.set(side * (TRACK_HALF_WIDTH + 4.2), 1.0, 0);
+      barrier.position.set(side * (TRACK_HALF_WIDTH + 4.2), 0.665, 0);
       barrier.castShadow = true;
       barrier.receiveShadow = true;
       tile.add(barrier);
@@ -207,7 +207,7 @@ export class Environment {
       for (const { ad, z } of this.adLayout) {
         const banner = new THREE.Mesh(this.adGeos[ad], this.adMats[ad]);
         // Mirror the layout on the left side so facing boards don't pair up.
-        banner.position.set(side * (TRACK_HALF_WIDTH + 4.14), 1.05, side > 0 ? z : -z);
+        banner.position.set(side * (TRACK_HALF_WIDTH + 4.14), 0.7, side > 0 ? z : -z);
         banner.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
         tile.add(banner);
       }
