@@ -98,17 +98,19 @@ export class CatAnimator {
   }
 
   _poseCrouch(t) {
+    // Ready stance at the start line: a normal standing cat, just slightly
+    // loaded. (Deep sprinter crouches twist the skinned rig into sitting on
+    // its haunches, so keep the joints close to neutral.)
     this._reset(t);
     const s = this.idleTime;
-    t.bodyY = -0.1;
-    t.bodyPitch = 0.1;                                 // nose slightly down
-    t.spineCurl = 0.3;                                 // loaded spring
-    t.neckPitch = -0.25; t.headPitch = -0.2;           // eyes up the track
-    t.tailCurl = -0.1;
+    t.bodyY = -0.035;                                  // subtle dip
+    t.spineCurl = 0.08;
+    t.neckPitch = -0.05; t.headPitch = -0.05;          // eyes up the track
+    t.tailCurl = -0.05;
     t.tailSway = Math.sin(s * 7) * 0.12;               // twitchy focus
     t.tailWave = s * 5;
-    for (const leg of ['FL', 'FR']) { t.legs[leg].hip = 0.5; t.legs[leg].knee = 0.9; }
-    for (const leg of ['BL', 'BR']) { t.legs[leg].hip = -0.6; t.legs[leg].knee = 1.1; t.legs[leg].ankle = 0.5; }
+    for (const leg of ['FL', 'FR']) { t.legs[leg].knee = 0.12; }
+    for (const leg of ['BL', 'BR']) { t.legs[leg].knee = 0.18; t.legs[leg].ankle = 0.08; }
   }
 
   _poseRun(t, ctx, dt) {
