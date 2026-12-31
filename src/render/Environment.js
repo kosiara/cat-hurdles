@@ -277,6 +277,11 @@ export class Environment {
     this.finishGroup = g;
   }
 
+  /** Put every tile back at its original layout around z = 0 (new run / menu). */
+  reset() {
+    for (const tile of this.tiles) tile.position.z = tile.userData.baseZ;
+  }
+
   /** Recycle tiles so coverage stays [catZ - behind, catZ + ahead]. */
   update(catZ) {
     for (const tile of this.tiles) {

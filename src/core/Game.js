@@ -187,6 +187,7 @@ export class Game {
     this.r.setSprintBlur(false);
     this.sound.stopCrowd();
     this.hurdles.reset('menu-none', this.ui.difficulty);
+    this.environment.reset();
     this.environment.setFinishLine(null);
     this._clearAiCats();
     this.player.controller.reset(0);
@@ -219,6 +220,7 @@ export class Game {
 
     this.hurdles.reset(mode, this.ui.difficulty);
     this._setupAiCats(mode);
+    this.environment.reset();
     this.environment.setFinishLine(mode === 'race' ? RACE_DISTANCE : null);
     this.finishZ = RACE_DISTANCE;
 
