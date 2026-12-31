@@ -28,21 +28,21 @@ const BONE_MAP = {
   },
 };
 
-// Blender bone rolls are arbitrary, so instead of hardcoding rotation axes we
-// CALIBRATE each joint at build time: rotate it slightly around each local
-// axis, watch which way a probe point (foot, tail tip, head...) moves in
-// world space, and keep the axis/sign that moves it in the intended
-// direction. This guarantees legs swing forward/backward, tails curl up, etc.
-// regardless of how the rig was authored.
+// Blender bone rolls are arbitrary (and on this rig, diagonal), so joints are
+// CALIBRATED at build time: for each joint we compute the bone-LOCAL axis
+// that corresponds to the intended WORLD rotation axis at rest pose — world X
+// for leg swings / spine curl / pitch (sagittal plane), world Y for yaw and
+// tail sway. Rotating around that local axis is then an exact world-plane
+// rotation: legs swing strictly forward/backward with zero lateral bleed,
+// regardless of how the rig was authored. A small test rotation against a
+// probe point (foot, tail tip, head end) fixes the sign.
 
 const _qTmp = new THREE.Quaternion();
-const _AXES = [
-  new THREE.Vector3(1, 0, 0),
-  new THREE.Vector3(0, 1, 0),
-  new THREE.Vector3(0, 0, 1),
-];
+const _WORLD_X = new THREE.Vector3(1, 0, 0);  // sagittal rotations (swing/pitch/curl)
+const _WORLD_Y = new THREE.Vector3(0, 1, 0);  // yaw / sway rotations
 const _DIR_FWD = new THREE.Vector3(0, 0, 1);  // world forward (run direction)
 const _DIR_UP = new THREE.Vector3(0, 1, 0);
+const _DIR_DOWN = new THREE.Vector3(0, -1, 0);
 const _DIR_SIDE = new THREE.Vector3(1, 0, 0);
 
 class GlbCatRig {
@@ -147,26 +147,23 @@ class GlbCatRig {
   }
 
   /**
-   * Find, for one joint, the local rotation axis+sign whose positive rotation
-   * moves `probe` along world `dir`. The rig must be in rest pose.
+   * Calibrate one joint: express `worldAxis` in the bone's rest-pose local
+   * frame (so rotating around it IS a rotation around that world axis), then
+   * test-rotate once to learn which sign moves `probe` along world `dir`.
    */
-  _probeAxis(bone, probe, dir) {
+  _probeAxis(bone, worldAxis, probe, dir) {
     const rest = this.rest.get(bone);
+    const worldQuat = bone.getWorldQuaternion(new THREE.Quaternion());
+    const axis = worldAxis.clone().applyQuaternion(worldQuat.invert()).normalize();
+
     const base = probe.getWorldPosition(new THREE.Vector3());
-    const moved = new THREE.Vector3();
-    let best = { axis: _AXES[0], sign: 1, score: -1 };
-    for (const axis of _AXES) {
-      bone.quaternion.copy(rest).multiply(_qTmp.setFromAxisAngle(axis, 0.25));
-      bone.updateMatrixWorld(true);
-      probe.getWorldPosition(moved).sub(base);
-      const score = moved.dot(dir);
-      if (Math.abs(score) > Math.abs(best.score)) {
-        best = { axis, sign: Math.sign(score) || 1, score };
-      }
-    }
+    bone.quaternion.copy(rest).multiply(_qTmp.setFromAxisAngle(axis, 0.3));
+    bone.updateMatrixWorld(true);
+    const delta = probe.getWorldPosition(new THREE.Vector3()).sub(base);
     bone.quaternion.copy(rest);
     bone.updateMatrixWorld(true);
-    return { axis: best.axis, sign: best.sign };
+
+    return { axis, sign: Math.sign(delta.dot(dir)) || 1 };
   }
 
   _calibrateAxes() {
@@ -174,22 +171,22 @@ class GlbCatRig {
     const end = (b) => b.children[0] ?? b; // leaf "_end" node as probe point
 
     this.cal = {
-      // Spine curl: positive pose arches the back upward.
-      spine: this.spine.map((b) => this._probeAxis(b, end(b), _DIR_UP)),
+      // Spine curl: sagittal (world X) rotation; positive pose arches upward.
+      spine: this.spine.map((b) => this._probeAxis(b, _WORLD_X, end(b), _DIR_UP)),
       // Pose convention: positive neck/head pitch = nose DOWN.
-      neck: this._probeAxis(this.neck, end(this.head), _DIR_UP.clone().negate()),
-      headPitch: this._probeAxis(this.head, end(this.head), _DIR_UP.clone().negate()),
-      headYaw: this._probeAxis(this.head, end(this.head), _DIR_SIDE),
-      // Tail: curl raises the tip, sway moves it sideways.
+      neck: this._probeAxis(this.neck, _WORLD_X, end(this.head), _DIR_DOWN),
+      headPitch: this._probeAxis(this.head, _WORLD_X, end(this.head), _DIR_DOWN),
+      headYaw: this._probeAxis(this.head, _WORLD_Y, end(this.head), _DIR_SIDE),
+      // Tail: curl raises the tip (world X), sway moves it sideways (world Y).
       tail: this.tail.map((b) => ({
-        curl: this._probeAxis(b, end(this.tail[3]), _DIR_UP),
-        sway: this._probeAxis(b, end(this.tail[3]), _DIR_SIDE),
+        curl: this._probeAxis(b, _WORLD_X, end(this.tail[3]), _DIR_UP),
+        sway: this._probeAxis(b, _WORLD_Y, end(this.tail[3]), _DIR_SIDE),
       })),
-      // Legs: positive hip/knee/ankle rotation swings the paw FORWARD.
+      // Legs: strict sagittal swing — positive rotation moves the paw FORWARD.
       legs: Object.fromEntries(Object.entries(this.legs).map(([key, leg]) => [key, {
-        hip: this._probeAxis(leg.hip, end(leg.ankle), _DIR_FWD),
-        knee: this._probeAxis(leg.knee, end(leg.ankle), _DIR_FWD),
-        ankle: this._probeAxis(leg.ankle, end(leg.ankle), _DIR_FWD),
+        hip: this._probeAxis(leg.hip, _WORLD_X, end(leg.ankle), _DIR_FWD),
+        knee: this._probeAxis(leg.knee, _WORLD_X, end(leg.ankle), _DIR_FWD),
+        ankle: this._probeAxis(leg.ankle, _WORLD_X, end(leg.ankle), _DIR_FWD),
       }])),
     };
   }
