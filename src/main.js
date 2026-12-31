@@ -3,6 +3,7 @@ import { initRapier, Physics } from './core/Physics.js';
 import { CatFactory } from './cat/CatFactory.js';
 import { Sound } from './audio/Sound.js';
 import { UI } from './ui/UI.js';
+import { TouchControls } from './ui/TouchControls.js';
 import { Game } from './core/Game.js';
 import { BREEDS } from './cat/Breeds.js';
 
@@ -26,6 +27,13 @@ async function boot() {
   const sound = new Sound();
 
   const game = new Game({ renderer, physics, ui, sound, catFactory });
+
+  // Phones/tablets get on-screen controls (stick, JUMP, latching TURBO).
+  if (TouchControls.isMobile()) {
+    document.body.classList.add('mobile');
+    game.touchControls = new TouchControls(game.input);
+  }
+
   ui.setLoading(1, 'Ready!');
   game.start();
   applyDebugParams(game, ui);

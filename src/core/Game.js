@@ -80,7 +80,7 @@ export class Game {
       dragging = true;
       lastX = e.clientX;
       lastY = e.clientY;
-      canvas.setPointerCapture(e.pointerId);
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!dragging) return;

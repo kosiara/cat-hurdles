@@ -25,6 +25,17 @@ export class Input {
     window.addEventListener('blur', () => this.down.clear());
   }
 
+  /** Synthetic key press from touch controls (edge + held). */
+  press(code) {
+    this.down.add(code);
+    this.pressed.add(code);
+  }
+
+  /** Synthetic key release from touch controls. */
+  release(code) {
+    this.down.delete(code);
+  }
+
   sprintHeld()   { return this.down.has('ShiftLeft') || this.down.has('ShiftRight'); }
   jumpPressed()  { return this.pressed.has('Space') || this.pressed.has('KeyW') || this.pressed.has('ArrowUp'); }
   jumpHeld()     { return this.down.has('Space') || this.down.has('KeyW') || this.down.has('ArrowUp'); }
