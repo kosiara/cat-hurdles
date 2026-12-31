@@ -132,7 +132,7 @@ export class HurdleManager {
   _spawnRaceCourse() {
     const diff = this.config.difficulty;
     const first = 45;
-    const spacing = diff === 'easy' ? 35 : diff === 'medium' ? 32 : 29;
+    const spacing = { easy: 35, medium: 32, hard: 29, veryhard: 26, insane: 23 }[diff] ?? 32;
     for (let i = 0; i < 10; i++) {
       const z = first + i * spacing;
       for (let lane = 0; lane < LANE_COUNT; lane++) this._spawnUnit(lane, z, true);
@@ -145,7 +145,9 @@ export class HurdleManager {
   }
 
   _spawnPattern(z, tier) {
-    const diffK = { easy: 0.75, medium: 1, hard: 1.3 }[this.config.difficulty] ?? 1;
+    const diffK = {
+      easy: 0.75, medium: 1, hard: 1.3, veryhard: 1.65, insane: 2.1,
+    }[this.config.difficulty] ?? 1;
     const t = (tier - 1) / 7; // 0..1 ramp
     const r = Math.random();
     const sparse = this.config.mode === 'trick' ? 1.35 : 1;

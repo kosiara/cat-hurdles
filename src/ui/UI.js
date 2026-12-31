@@ -39,6 +39,7 @@ export class UI {
     this.onPauseContinue = null;
     this.onRestart = null;
     this.onQuit = null;
+    this.onResetCamera = null;
     this.onSettingsChanged = null;
     this.onAnyClick = null;
 
@@ -115,6 +116,7 @@ export class UI {
     $('pause-continue').addEventListener('click', () => this.onPauseContinue?.());
     $('pause-restart').addEventListener('click', () => this.onRestart?.());
     $('pause-quit').addEventListener('click', () => this.onQuit?.());
+    $('pause-resetcam').addEventListener('click', () => this.onResetCamera?.());
     $('pause-settings').addEventListener('click', () => {
       this._settingsReturn = 'pause';
       this.show('settings');

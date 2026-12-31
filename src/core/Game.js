@@ -46,6 +46,7 @@ export class Game {
     this.flashTimer = 0;
 
     this._wireUi();
+    this._wirePointerOrbit();
     this._wireHurdleEvents();
     this.setBreed(this.ui.breed);
     this.applyTimeOfDay(this.ui.timeOfDay);
@@ -65,6 +66,33 @@ export class Game {
     ui.onPauseContinue = () => { this.sound.click(); this._togglePause(); };
     ui.onRestart = () => { this.sound.click(); this.startRace(); };
     ui.onQuit = () => { this.sound.click(); this.toMenu(); };
+    ui.onResetCamera = () => { this.sound.click(); this.cameraRig.resetView(); };
+  }
+
+  /** Click-drag on the 3D view orbits the camera around the cat. */
+  _wirePointerOrbit() {
+    const canvas = this.r.renderer.domElement;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      this.cameraRig.handleDrag(e.clientX - lastX, e.clientY - lastY);
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    const stop = (e) => {
+      dragging = false;
+      if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    };
+    canvas.addEventListener('pointerup', stop);
+    canvas.addEventListener('pointercancel', stop);
   }
 
   _wireHurdleEvents() {

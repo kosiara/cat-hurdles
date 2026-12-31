@@ -36,6 +36,11 @@ html, body {
 .screen:not(.transparent) { background: rgba(5, 7, 14, 0.45); backdrop-filter: blur(3px); }
 .screen.transparent { pointer-events: none; background: none; backdrop-filter: none; }
 
+/* The main menu lets mouse drags beside the panel reach the canvas, so the
+   player can orbit the camera around their cat while choosing. */
+#menu { pointer-events: none; }
+#menu .menu-panel, #menu .title { pointer-events: auto; }
+
 #loading { background: #0a0c14; }
 
 /* ---------- Typography ---------- */
