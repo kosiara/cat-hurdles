@@ -218,10 +218,11 @@ export class Environment {
 
   setTimeOfDay(tod) {
     this.lampMaterial.emissiveIntensity = tod === 'night' ? 6.0 : 0.0;
-    // Dim the crowd/stands slightly at night so the track pops.
+    // Dim the surroundings at night so the scene reads grey, not daylight.
     const dim = tod === 'night' ? 0.55 : tod === 'sunset' ? 0.85 : 1.0;
     this.crowdMat.color.setScalar(dim);
     this.standMat.color.set(0x9aa0ad).multiplyScalar(dim);
+    this.grassMat.color.setScalar(tod === 'night' ? 0.6 : 1.0);
   }
 
   /** Place (or clear, with z=null) the finish line gantry for race mode. */

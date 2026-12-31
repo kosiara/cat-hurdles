@@ -65,10 +65,11 @@ const PRESETS = {
   },
   night: {
     sunDir: new THREE.Vector3(-0.3, 0.7, -0.25),   // cool moon fill
-    sunColor: 0x8fa8ff, sunIntensity: 0.35,
-    hemiSky: 0x1a2342, hemiGround: 0x0d0f16, hemiIntensity: 0.4,
-    fogColor: 0x0a0e1c, fogDensity: 0.007,
-    exposure: 1.05, bloom: 0.9, bloomThreshold: 2.2, envIntensity: 0.3,
+    sunColor: 0x8fa8ff, sunIntensity: 0.22,
+    // Grey-blue ambient so the floodlit pool fades into grey, not daylight.
+    hemiSky: 0x2b3240, hemiGround: 0x14161c, hemiIntensity: 0.5,
+    fogColor: 0x0a0e1c, fogDensity: 0.008,
+    exposure: 0.78, bloom: 0.9, bloomThreshold: 2.2, envIntensity: 0.22,
     sky: {
       zenith: '#050812', horizon: '#141c33', ground: '#05060a',
       glow: 'rgba(170,190,255,0.25)', glowPos: 0.5,
@@ -104,9 +105,10 @@ export class Lighting {
     // the cat, standing in for the nearest physical towers.
     this.floods = [];
     for (const side of [-1, 1]) {
-      // Physical inverse-square decay; intensity is candela. ~1700 cd from 17 m
-      // up gives ~4-6 lux pools on the track - bright but not blown out.
-      const spot = new THREE.SpotLight(0xdfe8ff, 0, 90, Math.PI / 4.2, 0.55, 2);
+      // Physical inverse-square decay; intensity is candela. Cool grey-blue
+      // light with a wide, soft penumbra so the pool melts into the night
+      // instead of cutting a daylight circle around the cat.
+      const spot = new THREE.SpotLight(0xaebadd, 0, 90, Math.PI / 3.6, 0.95, 2);
       spot.castShadow = false; // sun handles shadows; spots add sheen/pools
       const target = new THREE.Object3D();
       scene.add(target);
@@ -143,7 +145,7 @@ export class Lighting {
     this.renderer.bloomPass.threshold = p.bloomThreshold;
 
     for (const f of this.floods) f.spot.visible = p.floodlights;
-    if (p.floodlights) for (const f of this.floods) f.spot.intensity = 1700;
+    if (p.floodlights) for (const f of this.floods) f.spot.intensity = 950;
 
     // Gradient sky: the visible backdrop AND the PMREM environment source.
     this._skyTex?.dispose();
