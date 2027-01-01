@@ -26,6 +26,12 @@ export class AICat {
     this.clumsiness = 0.08 + Math.random() * 0.12; // chance to clip a hurdle
     this.noiseSeed = Math.random() * 100;
     this.jumpVel = 7.8 + Math.random() * 1.2;
+    // Drifting "form": the cat randomly surges and fades during the race.
+    this.form = 1;
+    this.formTarget = 1;
+    this.formTimer = 1 + Math.random() * 2;
+    // Set by the Game: how strongly this cat responds to a fast player.
+    this.motivationGain = 0;
   }
 
   go() { this.running = true; }
@@ -37,11 +43,20 @@ export class AICat {
     this.finished = false; this.finishTime = null;
   }
 
-  update(dt, raceTime, finishZ) {
+  update(dt, raceTime, finishZ, playerPaceNorm = 0) {
     if (this.running && !this.finished) {
       // Pace oscillates a little so the field spreads naturally.
       const wobble = Math.sin(raceTime * 0.6 + this.noiseSeed) * 0.5;
-      const target = this.baseSpeed + wobble;
+      // Form drifts toward a new random level every few seconds.
+      this.formTimer -= dt;
+      if (this.formTimer <= 0) {
+        this.formTimer = 2.5 + Math.random() * 3.5;
+        this.formTarget = 0.94 + Math.random() * 0.1; // 0.94..1.04
+      }
+      this.form += (this.formTarget - this.form) * Math.min(1, dt * 0.8);
+      // "Motivation": a player running above cruise speed drags the AI along.
+      const motivation = 1 + this.motivationGain * playerPaceNorm;
+      const target = this.baseSpeed * this.form * motivation + wobble;
       this.speed += Math.sign(target - this.speed)
         * Math.min(Math.abs(target - this.speed), this.accel * dt);
       this.position.z += this.speed * dt;

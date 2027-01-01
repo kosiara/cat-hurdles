@@ -253,9 +253,13 @@ export class Game {
       if (lane === playerLane) continue;
       const breed = breedPool[bi++ % breedPool.length];
       const rig = this.catFactory.createRig(breed.visual);
-      const pace = playerStats.topSpeed
-        * (paceFactors[bi - 1] + (Math.random() - 0.5) * 0.02);
+      const factor = paceFactors[bi - 1] + (Math.random() - 0.5) * 0.02;
+      const pace = playerStats.topSpeed * factor;
       const ai = new AICat(rig, lane, pace, this.hurdles, this.sound);
+      // "Motivation" rubber-band: when the player runs above cruise speed the
+      // AI pushes too — slower cats have more headroom, so the field bunches
+      // up without the leaders breaking the player's 1.5x sprint ceiling.
+      ai.motivationGain = Math.max(0, 0.12 * (1.55 - factor));
       ai.animator.setGait(breed.visual.gaitAmp);
       ai.reset(0);
       enableBlurLayer(rig.root);
@@ -424,7 +428,11 @@ export class Game {
         this.hurdles.update(dt, ctrl.position.z, ctrl.speed, run.distance);
         this.physics.step(dt);
 
-        for (const ai of this.aiCats) ai.update(dt, run.time, this.finishZ);
+        // How far above cruise speed the player is running (1 = full sprint).
+        const paceNorm = THREE.MathUtils.clamp(
+          (ctrl.speed / ctrl.stats.topSpeed - 1) / 0.5, 0, 1,
+        );
+        for (const ai of this.aiCats) ai.update(dt, run.time, this.finishZ, paceNorm);
 
         // Race finish: brief slow-motion photo finish.
         if (this.ui.mode === 'race' && ctrl.position.z >= this.finishZ && !run.finished) {
