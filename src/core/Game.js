@@ -214,6 +214,9 @@ export class Game {
 
     // Stats may depend on difficulty, so rebuild the controller numbers.
     this.player.controller.stats = gameplayStats(this.player.breed, this.ui.difficulty);
+    // Race mode: sprint is a 25% overtaking edge, not double speed — the AI
+    // field paces 0.97-1.15x of the player, so 2x would trivialise the race.
+    this.player.controller.sprintBoost = mode === 'race' ? 1.25 : 2;
     this.player.controller.reset(0);
     this.player.controller.menuIdle = false; // crouch at the line
     this.player.rig.setIdleClip?.(false);

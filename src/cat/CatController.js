@@ -29,6 +29,9 @@ export class CatController {
     this.boostTimer = 0;       // perfect-jump speed boost (trick mode)
     this.lateralVel = 0;
     this.lean = 0;
+    // Shift multiplier; the Game lowers it in race mode so sprinting is an
+    // overtaking edge against the AI field rather than double speed.
+    this.sprintBoost = 2;
 
     // Collision capsule approximated as an AABB around the torso.
     this.halfExtents = new THREE.Vector3(0.16, 0.26, rig.bodyLength * 0.5);
@@ -117,7 +120,7 @@ export class CatController {
     if (this.boostTimer > 0) this.boostTimer -= dt;
     if (this.running) {
       const boost = this.boostTimer > 0 ? 1.18 : 1;
-      const sprint = this.sprinting ? 2 : 1;   // Shift held: double speed
+      const sprint = this.sprinting ? this.sprintBoost : 1;
       const target = this.stats.topSpeed * boost * sprint * (1 - this.stumbleSlow * 0.6);
       // Accelerate harder while sprinting so Shift responds immediately;
       // decelerate fast when it's released.
