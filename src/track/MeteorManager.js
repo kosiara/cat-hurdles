@@ -92,9 +92,10 @@ export class MeteorManager {
     const rock = new THREE.Mesh(this.rockGeo, this.rockMat);
     group.add(rock);
     const trail = new THREE.Mesh(this.trailGeo, this.trailMat);
-    // Point the trail back up along the incoming 45° path.
-    trail.position.set(0, 1.4, 1.4);
-    trail.rotation.x = -Math.PI / 4;
+    // Comet tail up along the incoming 45° path: the cone's wide base sits on
+    // the rock and the apex tapers away behind it.
+    trail.position.set(0, 1.34, 1.34);
+    trail.rotation.x = Math.PI / 4;
     group.add(trail);
     // Start up-track and high so the descent runs at 45° down toward -z.
     group.position.set(laneX(lane), h, landZ + h);
