@@ -250,8 +250,8 @@ export class Game {
     // whole spread runs ~15% hotter than the old 1.15-1.42x tuning. Beating
     // the leaders takes sustained sprint plus capitalising on their blunders.
     const diffAiK = {
-      easy: 0.9, medium: 1.0, hard: 1.07, veryhard: 1.14, insane: 1.21,
-    }[this.ui.difficulty] ?? 1;
+      easy: 0.85, medium: 0.93, hard: 1.0, veryhard: 1.07, insane: 1.14,
+    }[this.ui.difficulty] ?? 0.93;
     const paceFactors = [1.32, 1.44, 1.53, 1.63]
       .map((f) => f * diffAiK)
       .sort(() => Math.random() - 0.5);
