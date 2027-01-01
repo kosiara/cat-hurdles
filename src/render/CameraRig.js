@@ -84,7 +84,13 @@ export class CameraRig {
         this.target.y + Math.sin(this.orbitElevation) * r,
         this.target.z + Math.cos(this.orbitAngle) * h,
       );
-      desiredLook.copy(this.target).add(new THREE.Vector3(0, 0.55, 0));
+      // Aim right of the cat so it sits on the left half of the screen,
+      // clear of the menu panel, from every orbit angle.
+      const fwd = new THREE.Vector3().subVectors(this.target, desiredPos).setY(0).normalize();
+      const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+      desiredLook.copy(this.target)
+        .add(new THREE.Vector3(0, 0.55, 0))
+        .addScaledVector(right, 1.35);
     } else if (this.userRotated) {
       // Free orbit around the cat (mouse drag during a race): same radius as
       // the stock chase view, rotated by the user's yaw/pitch, looking at
