@@ -43,7 +43,7 @@ export class MeteorManager {
     for (const h of this.holes) this.scene.remove(h.group);
     this.meteors.length = 0;
     this.holes.length = 0;
-    this.spawnTimer = 3.0; // breathing room after the gun
+    this.spawnTimer = 2.0; // breathing room after the gun
   }
 
   update(dt, catZ) {
@@ -51,7 +51,7 @@ export class MeteorManager {
 
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
-      this.spawnTimer = 1.6 + Math.random() * 2.0;
+      this.spawnTimer = 0.55 + Math.random() * 0.65;
       this._spawn(catZ);
     }
 

@@ -36,6 +36,9 @@ export class AICat {
     this.formTimer = 1 + Math.random() * 2;
     // Set by the Game: how strongly this cat responds to a fast player.
     this.motivationGain = 0;
+    // Meteorite mode: stepped into a crater and is out of the race.
+    this.fallen = false;
+    this.fallT = 0;
   }
 
   go() { this.running = true; }
@@ -46,6 +49,18 @@ export class AICat {
     this.grounded = true; this.running = false;
     this.finished = false; this.finishTime = null;
     this.jumpCount = 0;
+    this.fallen = false; this.fallT = 0;
+    this.rig.root.visible = true;
+    this.rig.root.rotation.y = 0;
+    this.rig.root.scale.setScalar(1);
+  }
+
+  /** Crater hit: spin down into the hole, out of the race for good. */
+  fallOut() {
+    if (this.fallen) return;
+    this.fallen = true;
+    this.fallT = 0;
+    this.running = false;
   }
 
   /** Schedule 1-2 botched jumps at random flights of this race. */
@@ -57,6 +72,15 @@ export class AICat {
   }
 
   update(dt, raceTime, finishZ, playerPaceNorm = 0) {
+    if (this.fallen) {
+      this.fallT += dt;
+      const root = this.rig.root;
+      root.rotation.y += dt * 11;
+      root.position.y -= dt * (1.2 + this.fallT * 2.5);
+      root.scale.setScalar(Math.max(0.35, 1 - this.fallT * 0.5));
+      if (this.fallT > 1.2) root.visible = false;
+      return;
+    }
     if (this.running && !this.finished) {
       // Pace oscillates a little so the field spreads naturally.
       const wobble = Math.sin(raceTime * 0.6 + this.noiseSeed) * 0.5;

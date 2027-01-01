@@ -17,6 +17,9 @@ export const TILES_AHEAD = 6;           // tiles kept ahead of the cat
 // keeping float precision high during endless runs.
 export const WORLD_SHIFT = 500;
 
+/** Modes that run as a 400m race against AI opponents. */
+export const isRaceMode = (mode) => mode === 'race' || mode === 'meteor';
+
 export const GRAVITY = -22;             // gameplay gravity for the cat (snappy)
 export const PHYS_GRAVITY = -9.81;      // physics gravity for debris (natural)
 

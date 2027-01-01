@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  LANE_COUNT, LANE_WIDTH, laneX, HURDLE_BAR_HEIGHT,
+  LANE_COUNT, LANE_WIDTH, laneX, HURDLE_BAR_HEIGHT, isRaceMode,
 } from '../core/config.js';
 import { enableBlurLayer } from '../render/Renderer.js';
 
@@ -127,7 +127,7 @@ export class HurdleManager {
     this.units.length = 0;
     this._clearDebris(true);
     this.nextSpawnZ = 30; // breathing room after the start line
-    if (mode === 'race') this._spawnRaceCourse();
+    if (isRaceMode(mode)) this._spawnRaceCourse();
   }
 
   /** Flights of hurdles across all lanes, packed tighter toward the finish. */
@@ -339,7 +339,7 @@ export class HurdleManager {
     // Spawn ahead (endless & trick modes spawn forever; race is pre-built).
     // catZ is world-local (reset by origin shifts); totalDistance is the
     // cumulative run distance that drives difficulty.
-    if (this.config.mode !== 'race') {
+    if (!isRaceMode(this.config.mode)) {
       const tier = this.tierFor(totalDistance);
       while (this.nextSpawnZ < catZ + 260) {
         this.nextSpawnZ = this._spawnPattern(this.nextSpawnZ, tier);

@@ -10,7 +10,7 @@ import { gameplayStats, BREEDS } from '../cat/Breeds.js';
 import { AICat } from '../game/AICat.js';
 import { Input } from './Input.js';
 import { enableBlurLayer } from '../render/Renderer.js';
-import { WORLD_SHIFT, LANE_COUNT, laneX } from './config.js';
+import { WORLD_SHIFT, LANE_COUNT, laneX, isRaceMode } from './config.js';
 
 const RACE_DISTANCE = 400;
 const START_LIVES = 3;
@@ -142,7 +142,7 @@ export class Game {
       this.player.controller.applyKnockback();
       this.cameraRig.addShake(0.9);
       this.sound.fail();
-      if (this.ui.mode !== 'race') {
+      if (!isRaceMode(this.ui.mode)) {
         run.lives--;
         this.ui.toast(run.lives > 0 ? `${run.lives} lives left!` : 'OUT OF LIVES', 1600);
         if (run.lives <= 0) this._endRun(false);
@@ -214,7 +214,7 @@ export class Game {
     // Fresh run state.
     this.run = {
       time: 0, score: 0, combo: 0, cleared: 0, knocked: 0, perfects: 0,
-      lives: mode === 'race' ? 0 : START_LIVES,
+      lives: isRaceMode(mode) ? 0 : START_LIVES,
       finished: false, place: 0,
       distance: 0, distanceOffset: 0, // offset accumulates across world shifts
     };
@@ -223,7 +223,7 @@ export class Game {
     this.player.controller.stats = gameplayStats(this.player.breed, this.ui.difficulty);
     // Race mode: sprint is a 25% overtaking edge, not double speed — the AI
     // field paces 0.97-1.15x of the player, so 2x would trivialise the race.
-    this.player.controller.sprintBoost = mode === 'race' ? 1.5 : 2;
+    this.player.controller.sprintBoost = isRaceMode(mode) ? 1.5 : 2;
     this.player.controller.reset(0);
     this.player.controller.menuIdle = false; // crouch at the line
     this.player.rig.setIdleClip?.(false);
@@ -234,7 +234,7 @@ export class Game {
     this.player.rig.root.rotation.y = 0;
     this._setupAiCats(mode);
     this.environment.reset();
-    this.environment.setFinishLine(mode === 'race' ? RACE_DISTANCE : null);
+    this.environment.setFinishLine(isRaceMode(mode) ? RACE_DISTANCE : null);
     this.finishZ = RACE_DISTANCE;
 
     this.cameraRig.mode = 'follow';
@@ -242,13 +242,13 @@ export class Game {
     this.ui.setHud({
       distance: 0, speed: 0, tierText: '-', time: 0,
       combo: 0, knocked: 0,
-      lives: this.run.lives, maxLives: mode === 'race' ? 0 : START_LIVES,
+      lives: this.run.lives, maxLives: isRaceMode(mode) ? 0 : START_LIVES,
     });
   }
 
   _setupAiCats(mode) {
     this._clearAiCats();
-    if (mode !== 'race') return;
+    if (!isRaceMode(mode)) return;
     const playerStats = this.player.controller.stats;
     const playerLane = this.player.controller.lane;
     const breedPool = BREEDS.filter((b) => b.id !== this.player.breed.id);
@@ -339,7 +339,7 @@ export class Game {
     const rows = [];
     let record = false;
 
-    if (mode === 'race') {
+    if (isRaceMode(mode)) {
       const time = run.time;
       const place = 1 + this.aiCats.filter(
         (a) => a.finished && a.finishTime < time,
@@ -488,8 +488,17 @@ export class Game {
         );
         for (const ai of this.aiCats) ai.update(dt, run.time, this.finishZ, paceNorm);
 
+        // Craters claim AI cats too.
+        if (this.ui.mode === 'meteor') {
+          for (const ai of this.aiCats) {
+            if (!ai.fallen && ai.grounded && this.meteors.holeAt(ai.position)) {
+              ai.fallOut();
+            }
+          }
+        }
+
         // Race finish: brief slow-motion photo finish.
-        if (this.ui.mode === 'race' && ctrl.position.z >= this.finishZ && !run.finished) {
+        if (isRaceMode(this.ui.mode) && ctrl.position.z >= this.finishZ && !run.finished) {
           this.timeScale = 0.25;
           this.cameraRig.addShake(0.2);
           run.finished = true;
@@ -535,8 +544,9 @@ export class Game {
     const ctrl = this.player.controller;
     const mode = this.ui.mode;
     let tierText;
-    if (mode === 'race') {
-      const ahead = this.aiCats.filter((a) => a.position.z > ctrl.position.z).length;
+    if (isRaceMode(mode)) {
+      const ahead = this.aiCats
+        .filter((a) => !a.fallen && a.position.z > ctrl.position.z).length;
       tierText = `${ahead + 1}/${this.aiCats.length + 1}`;
     } else if (mode === 'trick') {
       tierText = String(Math.round(run.score));
@@ -551,7 +561,7 @@ export class Game {
       combo: run.combo,
       knocked: run.knocked,
       lives: run.lives,
-      maxLives: mode === 'race' ? 0 : START_LIVES,
+      maxLives: isRaceMode(mode) ? 0 : START_LIVES,
     });
   }
 

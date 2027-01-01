@@ -1,5 +1,5 @@
 import { BREEDS } from '../cat/Breeds.js';
-import { STORAGE_KEY } from '../core/config.js';
+import { STORAGE_KEY, isRaceMode } from '../core/config.js';
 
 // DOM UI: menus, HUD, pause, settings, results. Pure presentation — the Game
 // drives state transitions through show/hide and reads selections from here.
@@ -8,7 +8,7 @@ const MODE_DESC = {
   endless: 'Run as far as you can. Hurdles ramp up — survive with 3 lives.',
   race: '400 m against four AI cats. Ten flights of hurdles. Beat the clock.',
   trick: 'Score big with clean, last-second jumps. Perfect jumps grant speed boosts.',
-  meteor: 'Endless hurdles under a meteorite shower. One step into a crater ends the run.',
+  meteor: 'The 400m race under a heavy meteorite shower. One step into a crater and you are out.',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -70,7 +70,7 @@ export class UI {
   submitScore(value) {
     const key = this.scoreKey();
     const prev = this.save.scores[key];
-    const better = this.mode === 'race'
+    const better = isRaceMode(this.mode)
       ? (prev === undefined || value < prev)
       : (prev === undefined || value > prev);
     if (better) {
@@ -186,14 +186,14 @@ export class UI {
   _refreshModeDesc() {
     document.getElementById('mode-desc').textContent = MODE_DESC[this.mode];
     document.getElementById('hud-tier-label').textContent =
-      this.mode === 'trick' ? 'COMBO' : this.mode === 'race' ? 'PLACE' : 'TIER';
+      this.mode === 'trick' ? 'COMBO' : isRaceMode(this.mode) ? 'PLACE' : 'TIER';
   }
 
   _refreshHighscore() {
     const v = this.save.scores[this.scoreKey()];
     let text = '';
     if (v !== undefined) {
-      text = this.mode === 'race'
+      text = isRaceMode(this.mode)
         ? `Best time: ${v.toFixed(2)} s`
         : this.mode === 'trick'
           ? `Best score: ${Math.round(v)}`
