@@ -91,8 +91,11 @@ export class Lighting {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     const sc = this.sun.shadow.camera;
-    sc.near = 1; sc.far = 120;
-    sc.left = -24; sc.right = 24; sc.top = 24; sc.bottom = -24;
+    // Large enough that the low golden-hour sun keeps the stands' long
+    // shadows unbroken across the visible track (a small box ends them in a
+    // hard line mid-track).
+    sc.near = 1; sc.far = 260;
+    sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60;
     this.sunTarget = new THREE.Object3D();
     scene.add(this.sunTarget);
     this.sun.target = this.sunTarget;
