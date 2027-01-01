@@ -216,7 +216,7 @@ export class Game {
     this.player.controller.stats = gameplayStats(this.player.breed, this.ui.difficulty);
     // Race mode: sprint is a 25% overtaking edge, not double speed — the AI
     // field paces 0.97-1.15x of the player, so 2x would trivialise the race.
-    this.player.controller.sprintBoost = mode === 'race' ? 1.25 : 2;
+    this.player.controller.sprintBoost = mode === 'race' ? 1.5 : 2;
     this.player.controller.reset(0);
     this.player.controller.menuIdle = false; // crouch at the line
     this.player.rig.setIdleClip?.(false);
@@ -245,7 +245,9 @@ export class Game {
     // Three opponents outpace the player's cruise speed and one trails it,
     // so without sprinting (Shift) the player sits around second-to-last —
     // winning takes sprint bursts.
-    const paceFactors = [0.97, 1.05, 1.1, 1.15].sort(() => Math.random() - 0.5);
+    // Ceiling just under the player's 1.5x sprint: cruising finishes last,
+    // a clean full sprint can just win.
+    const paceFactors = [1.15, 1.25, 1.33, 1.42].sort(() => Math.random() - 0.5);
     let bi = 0;
     for (let lane = 0; lane < LANE_COUNT; lane++) {
       if (lane === playerLane) continue;
