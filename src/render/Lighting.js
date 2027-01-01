@@ -121,6 +121,7 @@ export class Lighting {
     this.pmrem = new THREE.PMREMGenerator(renderer.renderer);
     this._envRT = null;
     this._skyTex = null;
+    this._focus = new THREE.Vector3(); // last known cat position
 
     this.preset = PRESETS.day;
     this.apply('day');
@@ -145,7 +146,13 @@ export class Lighting {
     this.renderer.bloomPass.threshold = p.bloomThreshold;
 
     for (const f of this.floods) f.spot.visible = p.floodlights;
-    if (p.floodlights) for (const f of this.floods) f.spot.intensity = 950;
+    if (p.floodlights) {
+      for (const f of this.floods) f.spot.intensity = 950;
+      // Place the spots immediately: presets can change in the menu, where
+      // the per-frame update() doesn't run — without this the spots sit at
+      // the origin, at ground level, and white out the start line.
+      this._placeFloods();
+    }
 
     // Gradient sky: the visible backdrop AND the PMREM environment source.
     this._skyTex?.dispose();
@@ -169,6 +176,7 @@ export class Lighting {
   /** Keep the shadow frustum centred on the action, snapped to texels so the
    *  moving light doesn't shimmer along the track. */
   update(focusPos) {
+    this._focus.copy(focusPos);
     const texel = (this.sun.shadow.camera.right - this.sun.shadow.camera.left)
       / this.sun.shadow.mapSize.x;
     const fx = Math.round(focusPos.x / texel) * texel;
@@ -181,11 +189,13 @@ export class Lighting {
       fz + this._sunDir.z * 60,
     );
 
-    if (this.preset.floodlights) {
-      for (const f of this.floods) {
-        f.spot.position.set(f.side * 16, 17, focusPos.z + 6);
-        f.target.position.set(focusPos.x * 0.5, 0, focusPos.z + 6);
-      }
+    if (this.preset.floodlights) this._placeFloods();
+  }
+
+  _placeFloods() {
+    for (const f of this.floods) {
+      f.spot.position.set(f.side * 16, 17, this._focus.z + 6);
+      f.target.position.set(this._focus.x * 0.5, 0, this._focus.z + 6);
     }
   }
 }
