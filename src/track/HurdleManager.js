@@ -130,18 +130,24 @@ export class HurdleManager {
     if (mode === 'race') this._spawnRaceCourse();
   }
 
-  /** Real-rhythm course: 10 flights of hurdles across all lanes. */
+  /** Flights of hurdles across all lanes, packed tighter toward the finish. */
   _spawnRaceCourse() {
     const diff = this.config.difficulty;
     const first = 45;
-    const spacing = { easy: 35, medium: 32, hard: 29, veryhard: 26, insane: 23 }[diff] ?? 32;
-    // Insane runs 15 flights instead of 10, each nudged off the beat.
-    const flights = diff === 'insane' ? 15 : 10;
-    const step = diff === 'insane' ? 320 / 14 : spacing;
+    const last = 380; // final flight just before the 400m line
+    // Difficulty sets the flight count; the gaps between flights shrink to
+    // half their opening size by the finish, so the course gets denser the
+    // farther you run.
+    const flights = { easy: 8, medium: 10, hard: 12, veryhard: 14, insane: 15 }[diff] ?? 10;
+    const endRatio = 0.5;
+    const firstGap = (2 * (last - first)) / ((flights - 1) * (1 + endRatio));
+    let z = first;
     for (let i = 0; i < flights; i++) {
+      // Insane nudges every flight off the beat.
       const jitter = diff === 'insane' && i > 0 ? (Math.random() - 0.5) * 7 : 0;
-      const z = first + i * step + jitter;
-      for (let lane = 0; lane < LANE_COUNT; lane++) this._spawnUnit(lane, z, true);
+      for (let lane = 0; lane < LANE_COUNT; lane++) this._spawnUnit(lane, z + jitter, true);
+      const t = flights > 2 ? i / (flights - 2) : 0;
+      z += firstGap * (1 - (1 - endRatio) * t);
     }
   }
 
