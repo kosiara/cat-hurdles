@@ -245,9 +245,16 @@ export class Game {
     // Three opponents outpace the player's cruise speed and one trails it,
     // so without sprinting (Shift) the player sits around second-to-last —
     // winning takes sprint bursts.
-    // Ceiling just under the player's 1.5x sprint: cruising finishes last,
-    // a clean full sprint can just win.
-    const paceFactors = [1.15, 1.25, 1.33, 1.42].sort(() => Math.random() - 0.5);
+    // Field strength relative to the player (whose stats already scale with
+    // difficulty): harder modes field relatively faster opponents, and the
+    // whole spread runs ~15% hotter than the old 1.15-1.42x tuning. Beating
+    // the leaders takes sustained sprint plus capitalising on their blunders.
+    const diffAiK = {
+      easy: 0.9, medium: 1.0, hard: 1.07, veryhard: 1.14, insane: 1.21,
+    }[this.ui.difficulty] ?? 1;
+    const paceFactors = [1.32, 1.44, 1.53, 1.63]
+      .map((f) => f * diffAiK)
+      .sort(() => Math.random() - 0.5);
     let bi = 0;
     for (let lane = 0; lane < LANE_COUNT; lane++) {
       if (lane === playerLane) continue;
@@ -266,6 +273,13 @@ export class Game {
       this.r.scene.add(rig.root);
       this.aiCats.push(ai);
     }
+
+    // One or two randomly chosen cats will botch a jump or two this race
+    // (crashing through a hurdle); the rest of the field jumps clean.
+    const flightCount = Math.max(1, Math.round(this.hurdles.units.length / LANE_COUNT));
+    const blunderers = [...this.aiCats].sort(() => Math.random() - 0.5)
+      .slice(0, Math.random() < 0.5 ? 1 : 2);
+    for (const ai of blunderers) ai.planMistakes(flightCount);
   }
 
   _clearAiCats() {

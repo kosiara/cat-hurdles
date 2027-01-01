@@ -23,7 +23,11 @@ export class AICat {
     this.running = false;
     this.finished = false;
     this.finishTime = null;
-    this.clumsiness = 0.08 + Math.random() * 0.12; // chance to clip a hurdle
+    // Planned blunders (see planMistakes): jump numbers this cat will botch,
+    // jumping far too short and crashing through the bar. Cats not picked by
+    // the Game jump clean all race.
+    this.mistakeJumps = new Set();
+    this.jumpCount = 0;
     this.noiseSeed = Math.random() * 100;
     this.jumpVel = 7.8 + Math.random() * 1.2;
     // Drifting "form": the cat randomly surges and fades during the race.
@@ -41,6 +45,15 @@ export class AICat {
     this.speed = 0; this.vy = 0;
     this.grounded = true; this.running = false;
     this.finished = false; this.finishTime = null;
+    this.jumpCount = 0;
+  }
+
+  /** Schedule 1-2 botched jumps at random flights of this race. */
+  planMistakes(totalFlights) {
+    const n = Math.min(totalFlights, 1 + (Math.random() < 0.4 ? 1 : 0));
+    while (this.mistakeJumps.size < n) {
+      this.mistakeJumps.add(1 + Math.floor(Math.random() * totalFlights));
+    }
   }
 
   update(dt, raceTime, finishZ, playerPaceNorm = 0) {
@@ -67,7 +80,9 @@ export class AICat {
         const leadTime = (2 * this.jumpVel) / -GRAVITY; // full arc duration
         const jumpDist = this.speed * leadTime * 0.5;
         if (nextZ - this.position.z < jumpDist) {
-          this.vy = this.jumpVel * (Math.random() < this.clumsiness ? 0.82 : 1);
+          this.jumpCount++;
+          const botch = this.mistakeJumps.has(this.jumpCount);
+          this.vy = this.jumpVel * (botch ? 0.5 : 1);
           this.grounded = false;
         }
       }
