@@ -8,6 +8,7 @@ const MODE_DESC = {
   endless: 'Run as far as you can. Hurdles ramp up — survive with 3 lives.',
   race: '400 m against four AI cats. Ten flights of hurdles. Beat the clock.',
   trick: 'Score big with clean, last-second jumps. Perfect jumps grant speed boosts.',
+  meteor: 'Endless hurdles under a meteorite shower. One step into a crater ends the run.',
 };
 
 const $ = (id) => document.getElementById(id);

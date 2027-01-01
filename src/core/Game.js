@@ -3,6 +3,7 @@ import { Lighting } from '../render/Lighting.js';
 import { Environment } from '../render/Environment.js';
 import { CameraRig } from '../render/CameraRig.js';
 import { HurdleManager } from '../track/HurdleManager.js';
+import { MeteorManager } from '../track/MeteorManager.js';
 import { CatAnimator } from '../cat/CatAnimator.js';
 import { CatController } from '../cat/CatController.js';
 import { gameplayStats, BREEDS } from '../cat/Breeds.js';
@@ -31,6 +32,9 @@ export class Game {
     this.environment = new Environment(this.r.scene);
     this.cameraRig = new CameraRig(this.r.camera);
     this.hurdles = new HurdleManager(this.r.scene, physics, sound);
+    this.meteors = new MeteorManager(this.r.scene, sound,
+      (proximity) => this.cameraRig.addShake(0.15 + proximity * 0.55));
+    this.fall = null; // active pothole-fall animation { t }
 
     this.player = null;        // { rig, animator, controller }
     this.aiCats = [];
@@ -187,6 +191,9 @@ export class Game {
     this.r.setSprintBlur(false);
     this.sound.stopCrowd();
     this.hurdles.reset('menu-none', this.ui.difficulty);
+    this.meteors.reset(false);
+    this.fall = null;
+    this.player.rig.root.rotation.y = 0;
     this.environment.reset();
     this.environment.setFinishLine(null);
     this._clearAiCats();
@@ -222,6 +229,9 @@ export class Game {
     this.player.rig.setIdleClip?.(false);
 
     this.hurdles.reset(mode, this.ui.difficulty);
+    this.meteors.reset(mode === 'meteor');
+    this.fall = null;
+    this.player.rig.root.rotation.y = 0;
     this._setupAiCats(mode);
     this.environment.reset();
     this.environment.setFinishLine(mode === 'race' ? RACE_DISTANCE : null);
@@ -430,6 +440,27 @@ export class Game {
         const run = this.run;
         run.time += dt;
 
+        // Pothole fall: the cat swirls down into the crater, then the run
+        // ends with every life gone.
+        if (this.fall) {
+          this.fall.t += dt;
+          const root = this.player.rig.root;
+          root.rotation.y += dt * 11;
+          root.position.y -= dt * (1.2 + this.fall.t * 2.5);
+          root.scale.setScalar(Math.max(0.35, 1 - this.fall.t * 0.5));
+          this.meteors.update(dt, ctrl.position.z);
+          this.cameraRig.update(dt, ctrl.position, 0);
+          this.lighting.update(ctrl.position);
+          if (this.fall.t > 1.15) {
+            this.fall = null;
+            root.scale.setScalar(1);
+            root.rotation.y = 0;
+            run.lives = 0;
+            this._endRun(false);
+          }
+          break;
+        }
+
         const ev = ctrl.update(dt, this.input);
         if (ev.jumped) this.sound.jump();
         if (ev.landed >= 0) this.sound.land(ev.landed);
@@ -440,7 +471,16 @@ export class Game {
 
         this.hurdles.collide(ctrl);
         this.hurdles.update(dt, ctrl.position.z, ctrl.speed, run.distance);
+        this.meteors.update(dt, ctrl.position.z);
         this.physics.step(dt);
+
+        // Stepping into a meteor crater: begin the fatal swirl-down.
+        if (ctrl.grounded && this.meteors.holeAt(ctrl.position)) {
+          this.fall = { t: 0 };
+          this.sound.fail?.();
+          this.cameraRig.addShake(0.5);
+          break;
+        }
 
         // How far above cruise speed the player is running (1 = full sprint).
         const paceNorm = THREE.MathUtils.clamp(
@@ -523,6 +563,7 @@ export class Game {
     ctrl.onWorldShift(dz);
     for (const ai of this.aiCats) ai.onWorldShift(dz);
     this.hurdles.onWorldShift(dz);
+    this.meteors.onWorldShift(dz);
     this.environment.onWorldShift(dz);
     this.cameraRig.onWorldShift(dz);
     this.finishZ -= dz;

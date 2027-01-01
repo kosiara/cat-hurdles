@@ -60,6 +60,7 @@ You are a cat. There are hurdles. Run.
 | **Endless Sprint** | Run as far as you can with 3 lives | Distance (metres). Difficulty tiers ramp every 140 m: denser hurdles, multi-lane clusters, full-track walls, double-hurdle rhythm sections |
 | **400 m Race** | Beat four AI cats over ten flights of hurdles | Finish time, with placement medals and a slow-motion photo finish |
 | **Perfect Jump** | Clear hurdles as *late and low* as possible | Points: 50 × combo per clear, **150 × combo for a perfect** (barely clearing the bar). Perfect jumps also grant a temporary speed boost. Sprinting doubles everything |
+| **Meteorite Shower** | Endless Sprint under falling meteorites | Distance (metres). Meteorites streak in at 45° and blast craters into the track — a pulsing ring marks each impact point. Hurdle hits cost lives as usual, but one step into a crater spins the cat down into it and **ends the run instantly** |
 
 Clean clears build a **combo multiplier**; touching any hurdle resets it.
 High scores are saved per mode *and* per difficulty (locally in your browser).

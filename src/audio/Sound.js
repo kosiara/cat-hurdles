@@ -111,6 +111,13 @@ export class Sound {
     this._tone('sine', 110, 0.2 * strength, 0.12, 0, 60);
   }
 
+  meteorBoom(strength = 1) {
+    // Deep impact: low thump sliding down + rumbling noise + debris hiss.
+    this._tone('sine', 120, 0.4 * strength, 0.5, 0, 36);
+    this._noise('lowpass', 220, 0.7, 0.35 * strength, 0.5);
+    this._noise('highpass', 2500, 0.5, 0.08 * strength, 0.25, 0.02);
+  }
+
   perfect(combo) {
     const step = Math.min(combo, 8);
     this._tone('triangle', 880 * Math.pow(1.0595, step * 2), 0.14, 0.2);
