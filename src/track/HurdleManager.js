@@ -138,7 +138,7 @@ export class HurdleManager {
     // Difficulty sets the flight count; the gaps between flights shrink to
     // half their opening size by the finish, so the course gets denser the
     // farther you run.
-    const flights = { easy: 8, medium: 10, hard: 12, veryhard: 14, insane: 15 }[diff] ?? 10;
+    const flights = { easy: 15, medium: 17, hard: 21, veryhard: 25, insane: 27 }[diff] ?? 17;
     const endRatio = 0.5;
     const firstGap = (2 * (last - first)) / ((flights - 1) * (1 + endRatio));
     let z = first;
