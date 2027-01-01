@@ -195,6 +195,7 @@ export class Game {
     this.meteors.reset(false);
     this.fall = null;
     this.replay = null;
+    this.cameraRig.replayView = false;
     this.player.rig.root.rotation.y = 0;
     this.environment.reset();
     this.environment.setFinishLine(null);
@@ -233,6 +234,7 @@ export class Game {
     this.hurdles.reset(mode, this.ui.difficulty);
     this.meteors.reset(mode === 'meteor', this.ui.difficulty);
     this.fall = null;
+    this.cameraRig.replayView = false;
     // Record race frames for the finish-line replay loop (2s either side).
     this.replay = isRaceMode(mode)
       ? { time: 0, frames: [], finishT: null, looping: false, loopTime: 0, ptr: 0, prevMod: 0 }
@@ -363,7 +365,7 @@ export class Game {
       );
       const ordinal = ['1st', '2nd', '3rd', '4th', '5th'][place - 1] ?? `${place}th`;
       this.ui.showResults(
-        finishedRace ? 'PHOTO FINISH!' : 'RACE OVER',
+        finishedRace ? 'REPLAY PLAYING!' : 'RACE OVER',
         rows,
         finishedRace ? { emoji: medal || '🎖️', text: `${ordinal} place` } : null,
       );
@@ -615,6 +617,7 @@ export class Game {
       rp.loopTime = 0;
       rp.ptr = 0;
       rp.prevMod = 0;
+      this.cameraRig.replayView = rp.looping;
       this.cameraRig.snap();
     }
   }

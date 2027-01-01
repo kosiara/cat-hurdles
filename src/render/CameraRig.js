@@ -25,6 +25,7 @@ export class CameraRig {
     this.speedZoom = 0;       // 0..1, driven by cat speed
     this.userYaw = 0;         // mouse-drag orbit around the cat (follow mode)
     this.userPitch = 0;
+    this.replayView = false;  // finish replay: mirrored isometric, from ahead
     this._initialized = false;
   }
 
@@ -91,6 +92,15 @@ export class CameraRig {
       desiredLook.copy(this.target)
         .add(new THREE.Vector3(0, 0.55, 0))
         .addScaledVector(right, 1.35);
+    } else if (this.replayView) {
+      // Finish replay: the stock isometric view mirrored to sit AHEAD of the
+      // cat, watching it run toward the camera.
+      desiredPos.set(
+        this.target.x + BASE_OFFSET.x,
+        this.target.y + BASE_OFFSET.y,
+        this.target.z - BASE_OFFSET.z,
+      );
+      desiredLook.copy(this.target).add(new THREE.Vector3(0, 0.6, 0));
     } else if (this.userRotated) {
       // Free orbit around the cat (mouse drag during a race): same radius as
       // the stock chase view, rotated by the user's yaw/pitch, looking at
