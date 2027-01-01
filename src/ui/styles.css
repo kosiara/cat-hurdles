@@ -273,3 +273,22 @@ body.mobile #game-canvas { touch-action: none; }
 .results-stats .row { display: flex; justify-content: space-between; font-size: 15px; padding: 4px 2px; }
 .results-stats .row span:last-child { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 .results-stats .row.new-record span:last-child { color: #7cffb0; }
+
+/* Medal + place shown under the race results popup. */
+#results-medal {
+  margin-top: 22px;
+  text-align: center;
+  color: #ffd27a;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 18px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+#results-medal.hidden { display: none; }
+#results-medal .medal-emoji {
+  display: block;
+  font-size: 68px;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.6));
+}

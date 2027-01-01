@@ -275,12 +275,19 @@ export class UI {
 
   // ---------------- Results ----------------
 
-  showResults(title, rows) {
+  showResults(title, rows, medal = null) {
     $('results-title').textContent = title;
     $('results-stats').innerHTML = rows
       .map((r) => `<div class="row${r.record ? ' new-record' : ''}">
         <span>${r.label}</span><span>${r.value}</span></div>`)
       .join('');
+    const medalEl = $('results-medal');
+    if (medal) {
+      medalEl.innerHTML = `<span class="medal-emoji">${medal.emoji}</span>${medal.text}`;
+      medalEl.classList.remove('hidden');
+    } else {
+      medalEl.classList.add('hidden');
+    }
     this.show('results');
   }
 }

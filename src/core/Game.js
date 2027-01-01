@@ -34,7 +34,8 @@ export class Game {
     this.hurdles = new HurdleManager(this.r.scene, physics, sound);
     this.meteors = new MeteorManager(this.r.scene, sound,
       (proximity) => this.cameraRig.addShake(0.15 + proximity * 0.55));
-    this.fall = null; // active pothole-fall animation { t }
+    this.fall = null;   // active pothole-fall animation { t }
+    this.replay = null; // finish-line replay: ring buffer + loop state
 
     this.player = null;        // { rig, animator, controller }
     this.aiCats = [];
@@ -193,6 +194,7 @@ export class Game {
     this.hurdles.reset('menu-none', this.ui.difficulty);
     this.meteors.reset(false);
     this.fall = null;
+    this.replay = null;
     this.player.rig.root.rotation.y = 0;
     this.environment.reset();
     this.environment.setFinishLine(null);
@@ -231,6 +233,10 @@ export class Game {
     this.hurdles.reset(mode, this.ui.difficulty);
     this.meteors.reset(mode === 'meteor', this.ui.difficulty);
     this.fall = null;
+    // Record race frames for the finish-line replay loop (2s either side).
+    this.replay = isRaceMode(mode)
+      ? { time: 0, frames: [], finishT: null, looping: false, loopTime: 0, ptr: 0, prevMod: 0 }
+      : null;
     this.player.rig.root.rotation.y = 0;
     this._setupAiCats(mode);
     this.environment.reset();
@@ -355,7 +361,12 @@ export class Game {
         { label: 'Place', value: `${place} / ${this.aiCats.length + 1} ${medal}` },
         { label: 'Hurdles knocked', value: run.knocked },
       );
-      this.ui.showResults(finishedRace ? 'PHOTO FINISH!' : 'RACE OVER', rows);
+      const ordinal = ['1st', '2nd', '3rd', '4th', '5th'][place - 1] ?? `${place}th`;
+      this.ui.showResults(
+        finishedRace ? 'PHOTO FINISH!' : 'RACE OVER',
+        rows,
+        finishedRace ? { emoji: medal || '🎖️', text: `${ordinal} place` } : null,
+      );
     } else if (mode === 'trick') {
       record = this.ui.submitScore(run.score);
       rows.push(
@@ -497,11 +508,14 @@ export class Game {
           }
         }
 
+        this._recordReplay(dt);
+
         // Race finish: brief slow-motion photo finish.
         if (isRaceMode(this.ui.mode) && ctrl.position.z >= this.finishZ && !run.finished) {
           this.timeScale = 0.25;
           this.cameraRig.addShake(0.2);
           run.finished = true;
+          if (this.replay) this.replay.finishT = this.replay.time;
           setTimeout(() => {
             this.timeScale = 1;
             this._endRun(true);
@@ -526,11 +540,19 @@ export class Game {
         break; // frozen frame behind the overlay
 
       case 'results': {
-        // Let debris settle and the cat trot out in the background.
+        // Once the after-finish beat is captured, loop the photo-finish
+        // moment forever behind the results popup.
+        if (this.replay?.looping) {
+          this._playReplay(dt);
+          break;
+        }
+        // Let debris settle and the cat trot out in the background while the
+        // replay recorder captures the 2s after the line.
         ctrl.update(dt, null);
         this.hurdles.update(dt, ctrl.position.z, ctrl.speed);
         this.physics.step(dt);
         for (const ai of this.aiCats) ai.update(dt, this.run.time, this.finishZ);
+        this._recordReplay(dt);
         this.cameraRig.update(dt, ctrl.position, 0);
         break;
       }
@@ -563,6 +585,73 @@ export class Game {
       lives: run.lives,
       maxLives: isRaceMode(mode) ? 0 : START_LIVES,
     });
+  }
+
+  /** Record one frame of the race into the replay ring buffer. */
+  _recordReplay(dt) {
+    const rp = this.replay;
+    if (!rp || rp.looping) return;
+    rp.time += dt;
+    const c = this.player.controller;
+    rp.frames.push({
+      t: rp.time,
+      p: {
+        x: c.position.x, y: c.position.y, z: c.position.z,
+        speed: c.speed, vy: c.vy, lean: c.lean, grounded: c.grounded,
+      },
+      ai: this.aiCats.map((a) => ({
+        x: a.position.x, y: a.position.y, z: a.position.z,
+        speed: a.speed, vy: a.vy, grounded: a.grounded,
+      })),
+    });
+    if (rp.finishT === null) {
+      // Pre-finish: keep only the trailing 2.2s.
+      while (rp.frames.length && rp.frames[0].t < rp.time - 2.2) rp.frames.shift();
+    } else if (rp.time >= rp.finishT + 2) {
+      // Captured 2s past the line: trim to the 4s window and start looping.
+      const start = rp.finishT - 2;
+      rp.frames = rp.frames.filter((f) => f.t >= start);
+      rp.looping = rp.frames.length > 1;
+      rp.loopTime = 0;
+      rp.ptr = 0;
+      rp.prevMod = 0;
+      this.cameraRig.snap();
+    }
+  }
+
+  /** Infinitely replay the recorded finish-line moment behind the results. */
+  _playReplay(dt) {
+    const rp = this.replay;
+    const frames = rp.frames;
+    const start = frames[0].t;
+    const dur = frames[frames.length - 1].t - start;
+    rp.loopTime += dt;
+    const mod = rp.loopTime % dur;
+    if (mod < rp.prevMod) { rp.ptr = 0; this.cameraRig.snap(); } // loop wrapped
+    rp.prevMod = mod;
+    const t = start + mod;
+    while (rp.ptr < frames.length - 1 && frames[rp.ptr + 1].t <= t) rp.ptr++;
+    const f = frames[rp.ptr];
+
+    const root = this.player.rig.root;
+    root.position.set(f.p.x, f.p.y, f.p.z);
+    this.player.animator.update(dt, {
+      state: f.p.grounded ? 'run' : 'air',
+      speed: f.p.speed, vy: f.p.vy, lean: f.p.lean ?? 0,
+      strideLen: 1.6 + f.p.speed * 0.14,
+    });
+    this.aiCats.forEach((a, i) => {
+      const af = f.ai[i];
+      if (!af || a.fallen) return;
+      a.rig.root.position.set(af.x, af.y, af.z);
+      a.animator.update(dt, {
+        state: af.grounded ? 'run' : 'air',
+        speed: af.speed, vy: af.vy, lean: 0,
+        strideLen: 1.6 + af.speed * 0.14,
+      });
+    });
+    this.cameraRig.update(dt, root.position, f.p.speed / 14);
+    this.lighting.update(root.position);
   }
 
   _maybeShiftWorld() {
