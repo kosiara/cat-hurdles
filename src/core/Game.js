@@ -239,13 +239,17 @@ export class Game {
     const playerStats = this.player.controller.stats;
     const playerLane = this.player.controller.lane;
     const breedPool = BREEDS.filter((b) => b.id !== this.player.breed.id);
+    // Three opponents outpace the player's cruise speed and one trails it,
+    // so without sprinting (Shift) the player sits around second-to-last —
+    // winning takes sprint bursts.
+    const paceFactors = [0.97, 1.05, 1.1, 1.15].sort(() => Math.random() - 0.5);
     let bi = 0;
     for (let lane = 0; lane < LANE_COUNT; lane++) {
       if (lane === playerLane) continue;
       const breed = breedPool[bi++ % breedPool.length];
       const rig = this.catFactory.createRig(breed.visual);
-      // AI pace brackets the player's top speed so races stay tight.
-      const pace = playerStats.topSpeed * (0.88 + Math.random() * 0.16);
+      const pace = playerStats.topSpeed
+        * (paceFactors[bi - 1] + (Math.random() - 0.5) * 0.02);
       const ai = new AICat(rig, lane, pace, this.hurdles, this.sound);
       ai.animator.setGait(breed.visual.gaitAmp);
       ai.reset(0);
