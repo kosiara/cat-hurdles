@@ -37,8 +37,12 @@ export class MeteorManager {
     this.rimMat = new THREE.MeshStandardMaterial({ color: 0x33271c, roughness: 1 });
   }
 
-  reset(enabled) {
+  reset(enabled, difficulty = 'medium') {
     this.enabled = enabled;
+    // Meteor frequency multiplier per difficulty (medium = the base rate).
+    this.rate = {
+      easy: 0.55, medium: 1.0, hard: 1.4, veryhard: 1.8, insane: 2.3,
+    }[difficulty] ?? 1.0;
     for (const m of this.meteors) { this.scene.remove(m.group); this.scene.remove(m.warn); }
     for (const h of this.holes) this.scene.remove(h.group);
     this.meteors.length = 0;
@@ -51,7 +55,7 @@ export class MeteorManager {
 
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
-      this.spawnTimer = 0.55 + Math.random() * 0.65;
+      this.spawnTimer = (0.55 + Math.random() * 0.65) / this.rate;
       this._spawn(catZ);
     }
 

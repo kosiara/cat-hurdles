@@ -229,7 +229,7 @@ export class Game {
     this.player.rig.setIdleClip?.(false);
 
     this.hurdles.reset(mode, this.ui.difficulty);
-    this.meteors.reset(mode === 'meteor');
+    this.meteors.reset(mode === 'meteor', this.ui.difficulty);
     this.fall = null;
     this.player.rig.root.rotation.y = 0;
     this._setupAiCats(mode);
