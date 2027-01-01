@@ -162,7 +162,7 @@ export class Environment {
     this.barrierGeo = new THREE.BoxGeometry(0.1, 1.33, TILE_LENGTH);
     this.standStepGeo = new THREE.BoxGeometry(2.2, 1.25, TILE_LENGTH);
     this.crowdGeo = new THREE.PlaneGeometry(TILE_LENGTH, 7.2);
-    this.poleGeo = new THREE.CylinderGeometry(0.16, 0.22, 17, 8);
+    this.poleGeo = new THREE.CylinderGeometry(0.16, 0.22, 9, 8);
     this.lampHeadGeo = new THREE.BoxGeometry(2.4, 1.0, 0.5);
     this.lampCellGeo = new THREE.PlaneGeometry(2.2, 0.8);
   }
@@ -239,19 +239,19 @@ export class Environment {
     // Floodlight towers (one pair per tile, offset to mid-tile).
     for (const side of [-1, 1]) {
       const pole = new THREE.Mesh(this.poleGeo, this.poleMat);
-      pole.position.set(side * (TRACK_HALF_WIDTH + 6.0), 8.5, 0);
+      pole.position.set(side * (TRACK_HALF_WIDTH + 6.0), 4.5, 0);
       pole.castShadow = true;
       tile.add(pole);
 
       const head = new THREE.Mesh(this.lampHeadGeo, this.poleMat);
-      head.position.set(side * (TRACK_HALF_WIDTH + 5.6), 17.0, 0);
+      head.position.set(side * (TRACK_HALF_WIDTH + 5.6), 9.0, 0);
       head.rotation.y = Math.PI / 2;
       head.rotation.z = side * 0.3;
       tile.add(head);
 
       // Emissive lamp face angled down toward the track (blooms at night).
       const cell = new THREE.Mesh(this.lampCellGeo, this.lampMaterial);
-      cell.position.set(side * (TRACK_HALF_WIDTH + 5.3), 16.95, 0);
+      cell.position.set(side * (TRACK_HALF_WIDTH + 5.3), 8.95, 0);
       cell.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
       cell.rotation.x = -0.35;
       tile.add(cell);

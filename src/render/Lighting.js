@@ -65,11 +65,11 @@ const PRESETS = {
   },
   night: {
     sunDir: new THREE.Vector3(-0.3, 0.7, -0.25),   // cool moon fill
-    sunColor: 0x8fa8ff, sunIntensity: 0.22,
-    // Grey-blue ambient so the floodlit pool fades into grey, not daylight.
-    hemiSky: 0x2b3240, hemiGround: 0x14161c, hemiIntensity: 0.5,
-    fogColor: 0x0a0e1c, fogDensity: 0.008,
-    exposure: 0.78, bloom: 0.9, bloomThreshold: 2.2, envIntensity: 0.22,
+    sunColor: 0x8fa8ff, sunIntensity: 0.5,
+    // Grey-blue ambient bright enough that the road reads into the distance.
+    hemiSky: 0x38415a, hemiGround: 0x1a1d26, hemiIntensity: 0.85,
+    fogColor: 0x0a0e1c, fogDensity: 0.0042,
+    exposure: 0.92, bloom: 0.9, bloomThreshold: 2.2, envIntensity: 0.22,
     sky: {
       zenith: '#050812', horizon: '#141c33', ground: '#05060a',
       glow: 'rgba(170,190,255,0.25)', glowPos: 0.5,
@@ -147,7 +147,7 @@ export class Lighting {
 
     for (const f of this.floods) f.spot.visible = p.floodlights;
     if (p.floodlights) {
-      for (const f of this.floods) f.spot.intensity = 950;
+      for (const f of this.floods) f.spot.intensity = 550;
       // Place the spots immediately: presets can change in the menu, where
       // the per-frame update() doesn't run — without this the spots sit at
       // the origin, at ground level, and white out the start line.
@@ -194,7 +194,7 @@ export class Lighting {
 
   _placeFloods() {
     for (const f of this.floods) {
-      f.spot.position.set(f.side * 16, 17, this._focus.z + 6);
+      f.spot.position.set(f.side * 16, 10, this._focus.z + 6);
       f.target.position.set(this._focus.x * 0.5, 0, this._focus.z + 6);
     }
   }
