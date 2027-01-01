@@ -78,7 +78,9 @@ const PRESETS = {
   },
 };
 
-const SHADOW_SIZES = { high: 4096, medium: 2048, off: 1024 };
+// The frustum spans 560m, so even "medium" needs a large map for usable
+// texel density (~14cm).
+const SHADOW_SIZES = { high: 4096, medium: 4096, off: 1024 };
 
 export class Lighting {
   constructor(scene, renderer) {
@@ -87,15 +89,15 @@ export class Lighting {
 
     this.sun = new THREE.DirectionalLight(0xffffff, 3);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(4096, 4096);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     const sc = this.sun.shadow.camera;
-    // Large enough that the low golden-hour sun keeps the stands' long
-    // shadows unbroken across the visible track (a small box ends them in a
-    // hard line mid-track).
-    sc.near = 1; sc.far = 260;
-    sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60;
+    // The box must reach past where fog swallows detail (~280m at sunset's
+    // density 0.006), or the low sun's long stand shadows end in a visible
+    // line across the track.
+    sc.near = 1; sc.far = 900;
+    sc.left = -280; sc.right = 280; sc.top = 280; sc.bottom = -280;
     this.sunTarget = new THREE.Object3D();
     scene.add(this.sunTarget);
     this.sun.target = this.sunTarget;
