@@ -27,7 +27,7 @@ export class UI {
     };
     this.save = this._load();
 
-    this.breedIndex = 1; // Maine Coon front and centre (the GLB star)
+    this.breedIndex = 0; // European Shorthair is the default cat
     this.timeOfDay = 'day';
     this.difficulty = 'medium';
     this.mode = 'endless';
